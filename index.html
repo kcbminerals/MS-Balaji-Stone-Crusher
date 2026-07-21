@@ -1,0 +1,1323 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<meta name="theme-color" content="#0d0d0d" media="(prefers-color-scheme: dark)">
+<meta name="theme-color" content="#f9f9f7" media="(prefers-color-scheme: light)">
+<title>MS Balaji Stone Crusher</title>
+<style>
+  :root {
+    color-scheme: light;
+    --page: #f9f9f7;
+    --surface: #fcfcfb;
+    --ink: #0b0b0b;
+    --ink-2: #52514e;
+    --muted: #898781;
+    --hairline: #e1e0d9;
+    --baseline: #c3c2b7;
+    --border: rgba(11, 11, 11, 0.10);
+    --accent: #2a78d6;
+    --accent-soft: rgba(42, 120, 214, 0.10);
+    --s1: #2a78d6;            /* series 1 — sales */
+    --s2: #eb6834;            /* series 2 — expenses */
+    --track-1: rgba(42, 120, 214, 0.14);
+    --track-2: rgba(235, 104, 52, 0.14);
+    --good-text: #006300;
+    --good-dot: #0ca30c;
+    --warn-dot: #fab219;
+    --bad: #d03b3b;
+    --shadow: 0 1px 2px rgba(11, 11, 11, 0.04), 0 8px 24px rgba(11, 11, 11, 0.05);
+  }
+  @media (prefers-color-scheme: dark) {
+    :root:not([data-theme="light"]) {
+      color-scheme: dark;
+      --page: #0d0d0d;
+      --surface: #1a1a19;
+      --ink: #ffffff;
+      --ink-2: #c3c2b7;
+      --muted: #898781;
+      --hairline: #2c2c2a;
+      --baseline: #383835;
+      --border: rgba(255, 255, 255, 0.10);
+      --accent: #3987e5;
+      --accent-soft: rgba(57, 135, 229, 0.16);
+      --s1: #3987e5;
+      --s2: #d95926;
+      --track-1: rgba(57, 135, 229, 0.20);
+      --track-2: rgba(217, 89, 38, 0.20);
+      --good-text: #0ca30c;
+      --shadow: none;
+    }
+  }
+  :root[data-theme="dark"] {
+    color-scheme: dark;
+    --page: #0d0d0d;
+    --surface: #1a1a19;
+    --ink: #ffffff;
+    --ink-2: #c3c2b7;
+    --muted: #898781;
+    --hairline: #2c2c2a;
+    --baseline: #383835;
+    --border: rgba(255, 255, 255, 0.10);
+    --accent: #3987e5;
+    --accent-soft: rgba(57, 135, 229, 0.16);
+    --s1: #3987e5;
+    --s2: #d95926;
+    --track-1: rgba(57, 135, 229, 0.20);
+    --track-2: rgba(217, 89, 38, 0.20);
+    --good-text: #0ca30c;
+    --shadow: none;
+  }
+
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  html { -webkit-text-size-adjust: 100%; }
+  body {
+    font-family: system-ui, -apple-system, "Segoe UI", Roboto, "Noto Sans", sans-serif;
+    background: var(--page); color: var(--ink); font-size: 16px; line-height: 1.45;
+  }
+  button { font-family: inherit; }
+
+  /* ---------- header ---------- */
+  header {
+    display: flex; align-items: center; gap: 12px;
+    max-width: 780px; margin: 0 auto; padding: 18px 16px 10px;
+  }
+  .monogram {
+    width: 40px; height: 40px; border-radius: 12px; flex: none;
+    background: linear-gradient(135deg, var(--accent), #164764);
+    color: #fff; font-weight: 800; font-size: .95rem;
+    display: flex; align-items: center; justify-content: center; letter-spacing: .5px;
+  }
+  .head-txt { flex: 1; min-width: 0; }
+  .head-txt h1 { font-size: 1.02rem; font-weight: 700; letter-spacing: -0.01em; }
+  .head-txt p { font-size: .74rem; color: var(--ink-2); margin-top: 1px; }
+  .pill {
+    display: inline-flex; align-items: center; gap: 6px;
+    font-size: .7rem; font-weight: 600; color: var(--ink-2);
+    border: 1px solid var(--hairline); background: var(--surface);
+    padding: 5px 10px; border-radius: 999px; white-space: nowrap;
+  }
+  .pill .dot { width: 8px; height: 8px; border-radius: 50%; background: var(--muted); flex: none; }
+  .pill.ok .dot { background: var(--good-dot); }
+  .pill.warn .dot { background: var(--warn-dot); }
+  .icon-btn {
+    width: 38px; height: 38px; border-radius: 11px; flex: none; cursor: pointer;
+    border: 1px solid var(--hairline); background: var(--surface); color: var(--ink-2);
+    display: flex; align-items: center; justify-content: center;
+  }
+  .icon-btn:active { background: var(--accent-soft); }
+  .icon-btn svg { width: 18px; height: 18px; }
+
+  /* ---------- nav ---------- */
+  nav {
+    position: fixed; bottom: 0; left: 0; right: 0; z-index: 30;
+    display: flex; justify-content: center; gap: 2px;
+    background: var(--surface); border-top: 1px solid var(--hairline);
+    padding: 4px 6px calc(6px + env(safe-area-inset-bottom));
+  }
+  nav button {
+    flex: 1; max-width: 96px; background: none; border: none; cursor: pointer;
+    display: flex; flex-direction: column; align-items: center; gap: 2px;
+    padding: 6px 2px; color: var(--muted); font-size: .66rem; font-weight: 600;
+    border-radius: 10px;
+  }
+  nav button svg { width: 22px; height: 22px; }
+  nav button.active { color: var(--accent); }
+  @media (min-width: 760px) {
+    nav {
+      position: sticky; top: 0; bottom: auto; border-top: none;
+      border-bottom: 1px solid var(--hairline); padding: 6px;
+    }
+    nav button { flex-direction: row; gap: 8px; font-size: .8rem; padding: 8px 14px; max-width: none; flex: none; }
+    nav button.active { background: var(--accent-soft); }
+    nav button svg { width: 17px; height: 17px; }
+  }
+
+  main { max-width: 780px; margin: 0 auto; padding: 14px 14px 96px; }
+  @media (min-width: 760px) { main { padding-bottom: 40px; } }
+  .tab { display: none; }
+  .tab.active { display: block; animation: rise .18s ease; }
+  @keyframes rise { from { opacity: 0; transform: translateY(4px); } to { opacity: 1; transform: none; } }
+
+  /* ---------- cards & tiles ---------- */
+  .card {
+    background: var(--surface); border: 1px solid var(--border); border-radius: 16px;
+    padding: 16px; margin-bottom: 14px; box-shadow: var(--shadow);
+  }
+  .card h2 { font-size: .95rem; font-weight: 700; letter-spacing: -0.01em; margin-bottom: 12px; }
+  .card h2 .sub { font-weight: 500; }
+  .stat-row { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 14px; }
+  @media (min-width: 640px) { .stat-row { grid-template-columns: repeat(3, 1fr); } }
+  .stat {
+    background: var(--surface); border: 1px solid var(--border); border-radius: 16px;
+    padding: 13px 14px; box-shadow: var(--shadow);
+  }
+  .stat .lbl { font-size: .72rem; color: var(--ink-2); font-weight: 600; }
+  .stat .val { font-size: 1.38rem; font-weight: 700; letter-spacing: -0.02em; margin-top: 3px; }
+  .stat .delta { font-size: .7rem; font-weight: 600; margin-top: 3px; color: var(--muted); }
+  .delta.up-good, .delta.down-good { color: var(--good-text); }
+  .delta.up-bad, .delta.down-bad { color: var(--bad); }
+  .val.pos { color: var(--good-text); }
+  .val.neg { color: var(--bad); }
+
+  /* ---------- forms ---------- */
+  .grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+  label { display: block; font-size: .72rem; color: var(--ink-2); margin-bottom: 4px; font-weight: 600; }
+  input, select {
+    width: 100%; padding: 10px 12px; border: 1px solid var(--hairline); border-radius: 10px;
+    font-size: .95rem; background: var(--surface); color: var(--ink); font-family: inherit;
+  }
+  input:focus, select:focus { outline: 2px solid var(--accent); outline-offset: -1px; }
+  .field { margin-bottom: 10px; }
+  .btn {
+    display: inline-flex; align-items: center; justify-content: center; gap: 7px;
+    background: var(--accent); color: #fff; border: none; cursor: pointer;
+    padding: 11px 18px; border-radius: 11px; font-size: .92rem; font-weight: 650;
+    text-decoration: none;
+  }
+  .btn:active { filter: brightness(.92); }
+  .btn:disabled { opacity: .55; cursor: wait; }
+  .btn.secondary { background: var(--surface); color: var(--ink); border: 1px solid var(--hairline); }
+  .btn.secondary:active { background: var(--accent-soft); }
+  .btn.danger { background: var(--bad); }
+  .btn.block { width: 100%; }
+  .btn-row { display: flex; gap: 8px; flex-wrap: wrap; }
+
+  /* ---------- tables & lists ---------- */
+  table { width: 100%; border-collapse: collapse; font-size: .86rem; }
+  th, td { text-align: left; padding: 9px 6px; border-bottom: 1px solid var(--hairline); vertical-align: top; }
+  tr:last-child td { border-bottom: none; }
+  th { color: var(--muted); font-size: .7rem; text-transform: uppercase; letter-spacing: .05em; font-weight: 650; }
+  td.num, th.num { text-align: right; white-space: nowrap; font-variant-numeric: tabular-nums; }
+  .scroll-x { overflow-x: auto; }
+  .sub { font-size: .74rem; color: var(--muted); font-weight: 400; }
+  .empty { text-align: center; color: var(--muted); padding: 22px 8px; font-size: .87rem; }
+  .del { background: none; border: none; color: var(--muted); cursor: pointer; font-size: .95rem; padding: 2px 7px; border-radius: 7px; }
+  .del:active { color: var(--bad); background: var(--accent-soft); }
+  .badge {
+    display: inline-block; font-size: .68rem; font-weight: 700; padding: 2.5px 9px;
+    border-radius: 999px; background: var(--accent-soft); color: var(--ink-2);
+  }
+  .badge.mahesh { background: var(--track-1); color: var(--ink); }
+  .badge.sayed { background: rgba(27, 175, 122, .16); color: var(--ink); }
+  .badge.company { background: var(--track-2); color: var(--ink); }
+
+  .totline { display: flex; justify-content: space-between; gap: 10px; padding: 9px 2px; border-bottom: 1px solid var(--hairline); font-size: .9rem; }
+  .totline:last-child { border-bottom: none; }
+  .totline b { font-variant-numeric: tabular-nums; }
+  .totline.big { font-weight: 700; font-size: .98rem; }
+  .notice { font-size: .8rem; color: var(--ink-2); background: var(--accent-soft); border-radius: 10px; padding: 11px 12px; margin-top: 10px; }
+  .report-section { margin-top: 16px; }
+  .report-section h3 { font-size: .74rem; color: var(--muted); margin-bottom: 6px; text-transform: uppercase; letter-spacing: .06em; }
+  .hero-num { font-size: 2.6rem; font-weight: 750; letter-spacing: -0.03em; line-height: 1.1; }
+  .hero-cap { font-size: .76rem; color: var(--ink-2); font-weight: 600; margin-bottom: 2px; }
+
+  /* ---------- charts ---------- */
+  .chart-wrap { position: relative; }
+  .legend { display: flex; gap: 16px; margin-bottom: 8px; flex-wrap: wrap; }
+  .legend span { display: inline-flex; align-items: center; gap: 6px; font-size: .74rem; color: var(--ink-2); font-weight: 600; }
+  .legend i { width: 10px; height: 10px; border-radius: 3px; display: inline-block; }
+  .k1 { background: var(--s1); }
+  .k2 { background: var(--s2); }
+  #tip {
+    position: fixed; z-index: 60; pointer-events: none; display: none;
+    background: var(--surface); border: 1px solid var(--border); border-radius: 10px;
+    box-shadow: 0 4px 18px rgba(0,0,0,.18); padding: 8px 11px; font-size: .76rem; color: var(--ink-2);
+    min-width: 120px;
+  }
+  #tip .t-title { font-weight: 700; color: var(--ink); margin-bottom: 3px; font-size: .78rem; }
+  #tip .t-row { display: flex; justify-content: space-between; gap: 14px; padding: 1px 0; }
+  #tip .t-row b { color: var(--ink); font-variant-numeric: tabular-nums; }
+  .mrow { margin-bottom: 10px; }
+  .mtop { display: flex; justify-content: space-between; gap: 10px; font-size: .84rem; margin-bottom: 4px; }
+  .mtop b { font-variant-numeric: tabular-nums; }
+  .mtrack { height: 8px; border-radius: 4px; background: var(--track-1); overflow: hidden; }
+  .mtrack.orange { background: var(--track-2); }
+  .mfill { height: 100%; border-radius: 0 4px 4px 0; background: var(--s1); }
+  .mtrack.orange .mfill { background: var(--s2); }
+
+  .status-line { font-size: .8rem; color: var(--ink-2); background: var(--accent-soft); border-radius: 10px; padding: 11px 12px; margin-bottom: 12px; }
+
+  .msg {
+    position: fixed; bottom: calc(76px + env(safe-area-inset-bottom)); left: 50%; transform: translateX(-50%);
+    background: var(--ink); color: var(--page); padding: 10px 18px; border-radius: 999px;
+    font-size: .85rem; font-weight: 550; opacity: 0; transition: opacity .25s; pointer-events: none; z-index: 70;
+    max-width: 92vw; text-align: center; box-shadow: 0 6px 24px rgba(0,0,0,.25);
+  }
+  @media (min-width: 760px) { .msg { bottom: 24px; } }
+  .msg.show { opacity: 1; }
+
+  @media print {
+    nav, header .pill, header .icon-btn, .no-print, .msg, #tip { display: none !important; }
+    body { background: #fff; }
+    .tab { display: none; }
+    .tab.active { display: block; }
+    .card, .stat { box-shadow: none; border-color: #ccc; break-inside: avoid; }
+    main { padding: 0; max-width: none; }
+  }
+</style>
+</head>
+<body>
+
+<header>
+  <div class="monogram">MB</div>
+  <div class="head-txt">
+    <h1>MS Balaji Stone Crusher</h1>
+    <p>Mahesh K &amp; Sayed · Partners</p>
+  </div>
+  <span class="pill" id="hdr-pill"><span class="dot"></span><span id="hdr-status">On device</span></span>
+  <button class="icon-btn" id="theme-btn" onclick="toggleTheme()" title="Light / dark theme" aria-label="Toggle theme">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="4.2"/><path d="M12 2.5v2.4M12 19.1v2.4M2.5 12h2.4M19.1 12h2.4M5 5l1.7 1.7M17.3 17.3 19 19M19 5l-1.7 1.7M6.7 17.3 5 19"/></svg>
+  </button>
+</header>
+
+<nav>
+  <button class="active" data-tab="dashboard" onclick="showTab('dashboard')">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3.5" y="3.5" width="7" height="7" rx="1.8"/><rect x="13.5" y="3.5" width="7" height="7" rx="1.8"/><rect x="3.5" y="13.5" width="7" height="7" rx="1.8"/><rect x="13.5" y="13.5" width="7" height="7" rx="1.8"/></svg>
+    Home</button>
+  <button data-tab="sales" onclick="showTab('sales')">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3.5 17.5 9 12l4 4 7-7.5"/><path d="M15 8.5h5v5"/></svg>
+    Sales</button>
+  <button data-tab="expenses" onclick="showTab('expenses')">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="6" width="18" height="13" rx="2.5"/><path d="M3 10h18"/><path d="M7 15h4"/></svg>
+    Expenses</button>
+  <button data-tab="reports" onclick="showTab('reports')">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M5 20V10M12 20V4M19 20v-8"/></svg>
+    Reports</button>
+  <button data-tab="data" onclick="showTab('data')">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M17.5 18.5a4 4 0 0 0 .6-7.95A5.5 5.5 0 0 0 7.4 8.9 4.6 4.6 0 0 0 8 18.06"/><path d="M12 12.5v6M9.5 15l2.5-2.5L14.5 15"/></svg>
+    Backup</button>
+</nav>
+
+<main>
+
+  <!-- ============ DASHBOARD ============ -->
+  <section id="tab-dashboard" class="tab active">
+    <div class="stat-row">
+      <div class="stat"><div class="lbl">Today's sales</div><div class="val" id="d-today-sales">₹0</div><div class="delta" id="d-today-sales-d"></div></div>
+      <div class="stat"><div class="lbl">Today's expenses</div><div class="val" id="d-today-exp">₹0</div><div class="delta" id="d-today-exp-d"></div></div>
+      <div class="stat"><div class="lbl">Sales this month</div><div class="val" id="d-month-sales">₹0</div><div class="delta" id="d-month-sales-d"></div></div>
+      <div class="stat"><div class="lbl">Expenses this month</div><div class="val" id="d-month-exp">₹0</div><div class="delta" id="d-month-exp-d"></div></div>
+      <div class="stat"><div class="lbl">Profit this month</div><div class="val" id="d-month-profit">₹0</div><div class="delta" id="d-month-profit-d"></div></div>
+      <div class="stat"><div class="lbl">Each partner's share</div><div class="val" id="d-month-share">₹0</div><div class="delta">50 : 50 split</div></div>
+    </div>
+
+    <div class="card">
+      <h2>Last 6 months</h2>
+      <div class="legend"><span><i class="k1"></i>Sales</span><span><i class="k2"></i>Expenses</span></div>
+      <div class="chart-wrap" id="chart-months"></div>
+    </div>
+
+    <div class="card">
+      <h2>Expenditure by partner <span class="sub">— this month</span></h2>
+      <div id="d-partner-exp"></div>
+    </div>
+
+    <div class="card">
+      <h2>Recent entries</h2>
+      <div class="scroll-x"><table id="d-recent"></table></div>
+    </div>
+  </section>
+
+  <!-- ============ SALES ============ -->
+  <section id="tab-sales" class="tab">
+    <div class="card">
+      <h2>New sale</h2>
+      <div class="grid2">
+        <div class="field"><label>Date</label><input type="date" id="s-date"></div>
+        <div class="field"><label>Material</label>
+          <select id="s-material">
+            <option>M-Sand</option><option>P-Sand</option><option>6mm Jelly</option>
+            <option>12mm Jelly</option><option>20mm Jelly</option><option>40mm Jelly</option>
+            <option>GSB</option><option>Wet Mix</option><option>Dust</option>
+            <option>Boulders</option><option>Other</option>
+          </select>
+        </div>
+        <div class="field"><label>Quantity</label><input type="number" id="s-qty" min="0" step="0.01" placeholder="e.g. 20"></div>
+        <div class="field"><label>Unit</label>
+          <select id="s-unit"><option>Tons</option><option>Loads</option><option>Units (Brass)</option><option>CFT</option></select>
+        </div>
+        <div class="field"><label>Rate (₹ per unit)</label><input type="number" id="s-rate" min="0" step="0.01" placeholder="e.g. 550"></div>
+        <div class="field"><label>Amount (₹)</label><input type="number" id="s-amount" min="0" step="0.01" placeholder="auto = qty × rate"></div>
+        <div class="field"><label>Customer / vehicle</label><input type="text" id="s-customer" placeholder="Name or lorry no."></div>
+        <div class="field"><label>Payment</label>
+          <select id="s-payment"><option>Cash</option><option>UPI</option><option>Bank</option><option>Credit (pending)</option></select>
+        </div>
+      </div>
+      <div class="field"><label>Notes (optional)</label><input type="text" id="s-notes"></div>
+      <button class="btn block" onclick="addSale()">Save sale</button>
+    </div>
+    <div class="card">
+      <h2>Sales records <span class="sub" id="s-count"></span></h2>
+      <div class="scroll-x"><table id="s-table"></table></div>
+    </div>
+  </section>
+
+  <!-- ============ EXPENSES ============ -->
+  <section id="tab-expenses" class="tab">
+    <div class="card">
+      <h2>New expenditure</h2>
+      <div class="grid2">
+        <div class="field"><label>Date</label><input type="date" id="e-date"></div>
+        <div class="field"><label>Category</label>
+          <select id="e-category">
+            <option>Diesel / Fuel</option><option>Electricity</option><option>Machine Maintenance</option>
+            <option>Spare Parts</option><option>Salary / Wages</option><option>Blasting</option>
+            <option>Royalty / Permit</option><option>Raw Material</option><option>Transport</option>
+            <option>Office / Misc</option><option>Other</option>
+          </select>
+        </div>
+        <div class="field"><label>Amount (₹)</label><input type="number" id="e-amount" min="0" step="0.01" placeholder="e.g. 5000"></div>
+        <div class="field"><label>Paid by</label>
+          <select id="e-paidby"><option>Mahesh K</option><option>Sayed</option><option>Company Account</option></select>
+        </div>
+      </div>
+      <div class="field"><label>Description (optional)</label><input type="text" id="e-notes" placeholder="e.g. JCB service"></div>
+      <button class="btn block" onclick="addExpense()">Save expense</button>
+    </div>
+    <div class="card">
+      <h2>Expenditure records <span class="sub" id="e-count"></span></h2>
+      <div class="scroll-x"><table id="e-table"></table></div>
+    </div>
+  </section>
+
+  <!-- ============ REPORTS ============ -->
+  <section id="tab-reports" class="tab">
+    <div class="card">
+      <h2>Daily report</h2>
+      <div class="grid2 no-print" style="margin-bottom:4px">
+        <div class="field"><label>Select date</label><input type="date" id="r-day" onchange="renderDaily()"></div>
+        <div class="field"><label>&nbsp;</label><button class="btn secondary block" onclick="window.print()">Print / save PDF</button></div>
+      </div>
+      <div id="r-daily-out"></div>
+    </div>
+    <div class="card">
+      <h2>Monthly report</h2>
+      <div class="grid2 no-print" style="margin-bottom:4px">
+        <div class="field"><label>Select month</label><input type="month" id="r-month" onchange="renderMonthly()"></div>
+        <div class="field"><label>&nbsp;</label><button class="btn secondary block" onclick="window.print()">Print / save PDF</button></div>
+      </div>
+      <div id="r-monthly-out"></div>
+    </div>
+  </section>
+
+  <!-- ============ BACKUP / DATA ============ -->
+  <section id="tab-data" class="tab">
+    <div class="card">
+      <h2>Google Sheets connection</h2>
+      <div class="status-line" id="sync-status">Not connected — entries are saved on this phone/computer only</div>
+      <div class="field">
+        <label>Apps Script Web App URL (one-time setup — see the guide in the repository)</label>
+        <input type="url" id="api-url" placeholder="https://script.google.com/macros/s/…/exec">
+      </div>
+      <div class="btn-row">
+        <button class="btn" onclick="connectSheets(this)">Connect</button>
+        <button class="btn secondary" onclick="syncNow(true)">Sync now</button>
+        <button class="btn secondary" onclick="openSheet()">Open Google Sheet</button>
+        <button class="btn secondary" onclick="disconnectSheets()">Disconnect</button>
+      </div>
+    </div>
+    <div class="card">
+      <h2>Extra backups (Google Drive)</h2>
+      <p class="sub" style="margin-bottom:12px">
+        A backup copies the whole Google Sheet into a Drive folder called
+        "MS Balaji Stone Crusher Backups" (latest 30 copies are kept). Turn on daily
+        auto-backup once and it runs every night automatically. Needs the connection above.
+      </p>
+      <div class="btn-row">
+        <button class="btn" onclick="backupNow(this)">Backup now</button>
+        <button class="btn secondary" onclick="enableAutoBackup(this)">Turn on daily auto-backup</button>
+      </div>
+    </div>
+    <div class="card">
+      <h2>Download / restore</h2>
+      <div class="btn-row">
+        <button class="btn secondary" onclick="exportBackup()">Download backup (JSON)</button>
+        <button class="btn secondary" onclick="document.getElementById('import-file').click()">Restore from backup file</button>
+        <input type="file" id="import-file" accept=".json" style="display:none" onchange="importBackup(this)">
+        <button class="btn secondary" onclick="exportCSV('sales')">Sales CSV</button>
+        <button class="btn secondary" onclick="exportCSV('expenses')">Expenses CSV</button>
+      </div>
+    </div>
+    <div class="card">
+      <h2>Danger zone</h2>
+      <p class="sub" style="margin-bottom:12px">
+        If Google Sheets is connected, a safety backup copy is made in Drive before deleting.
+      </p>
+      <button class="btn danger" onclick="clearAll()">Delete all data</button>
+    </div>
+  </section>
+
+</main>
+
+<div class="msg" id="msg"></div>
+<div id="tip"></div>
+
+<script>
+"use strict";
+
+var STORE_KEY = "msbsc_data_v1";
+var QUEUE_KEY = "msbsc_queue_v1";
+var API_KEY = "msbsc_api_url";
+var SHEET_URL_KEY = "msbsc_sheet_url";
+var THEME_KEY = "msbsc_theme";
+var PARTNERS = ["Mahesh K", "Sayed"];
+
+var db = loadJSON(STORE_KEY) || { sales: [], expenses: [] };
+var queue = loadJSON(QUEUE_KEY) || [];
+var apiUrl = localStorage.getItem(API_KEY) || "";
+var syncing = false;
+
+/* ---------- theme ---------- */
+
+(function initTheme() {
+  var t = localStorage.getItem(THEME_KEY);
+  if (t === "light" || t === "dark") document.documentElement.setAttribute("data-theme", t);
+})();
+
+function isDark() {
+  var t = document.documentElement.getAttribute("data-theme");
+  if (t) return t === "dark";
+  return window.matchMedia("(prefers-color-scheme: dark)").matches;
+}
+
+function toggleTheme() {
+  var next = isDark() ? "light" : "dark";
+  document.documentElement.setAttribute("data-theme", next);
+  localStorage.setItem(THEME_KEY, next);
+  renderAll();
+}
+
+/* ---------- storage helpers ---------- */
+
+function loadJSON(k) {
+  try { var v = localStorage.getItem(k); return v ? JSON.parse(v) : null; }
+  catch (e) { return null; }
+}
+function saveLocal() { try { localStorage.setItem(STORE_KEY, JSON.stringify(db)); } catch (e) {} }
+function saveQueue() { try { localStorage.setItem(QUEUE_KEY, JSON.stringify(queue)); } catch (e) {} }
+
+/* ---------- Google Sheets sync ---------- */
+
+function apiGet(action) {
+  return fetch(apiUrl + "?action=" + action).then(function (r) { return r.json(); });
+}
+
+function apiPost(action, data) {
+  return fetch(apiUrl, {
+    method: "POST",
+    headers: { "Content-Type": "text/plain;charset=utf-8" },
+    body: JSON.stringify({ action: action, data: data })
+  }).then(function (r) { return r.json(); });
+}
+
+function enqueue(action, data) {
+  if (!apiUrl) return;
+  queue.push({ action: action, data: data });
+  saveQueue();
+  updateStatus();
+  syncNow(false);
+}
+
+async function syncNow(manual) {
+  if (!apiUrl) { if (manual) toast("Google Sheets is not connected yet"); return; }
+  if (syncing) return;
+  syncing = true;
+  var errored = false;
+  try {
+    while (queue.length) {
+      var op = queue[0];
+      var res = await apiPost(op.action, op.data);
+      if (!res || !res.ok) throw new Error((res && res.error) || "server error");
+      queue.shift();
+      saveQueue();
+    }
+    var got = await apiGet("get");
+    if (!got || !got.ok) throw new Error((got && got.error) || "server error");
+    db = { sales: got.sales || [], expenses: got.expenses || [] };
+    applyQueue();
+    saveLocal();
+    if (got.sheetUrl) localStorage.setItem(SHEET_URL_KEY, got.sheetUrl);
+    renderAll();
+    if (manual) toast("Synced with Google Sheets ✓");
+  } catch (err) {
+    errored = true;
+    updateStatus("⚠ Could not reach the Google Sheet — entries are safe on this device and will sync automatically");
+    if (manual) toast("Sync failed: " + err.message);
+  } finally {
+    syncing = false;
+    if (!errored) updateStatus();
+  }
+}
+
+/* re-apply queued (not yet uploaded) changes on top of freshly pulled data */
+function applyQueue() {
+  queue.forEach(function (op) {
+    if (op.action === "addSale" && !db.sales.some(function (s) { return s.id === op.data.id; })) {
+      db.sales.push(op.data);
+    }
+    if (op.action === "addExpense" && !db.expenses.some(function (e) { return e.id === op.data.id; })) {
+      db.expenses.push(op.data);
+    }
+    if (op.action === "delete") {
+      var k = op.data.kind === "sale" ? "sales" : "expenses";
+      db[k] = db[k].filter(function (x) { return x.id !== op.data.id; });
+    }
+  });
+}
+
+function connectSheets(btn) {
+  var url = document.getElementById("api-url").value.trim();
+  if (!/^https:\/\/script\.google\.com\/.+\/exec$/.test(url)) {
+    toast("Paste the Web App URL from Apps Script (ends with /exec)");
+    return;
+  }
+  busy(btn, "Connecting…");
+  fetch(url + "?action=get").then(function (r) { return r.json(); }).then(function (res) {
+    if (!res || !res.ok) throw new Error((res && res.error) || "Unexpected reply");
+    apiUrl = url;
+    localStorage.setItem(API_KEY, url);
+    if (res.sheetUrl) localStorage.setItem(SHEET_URL_KEY, res.sheetUrl);
+
+    var remote = { sales: res.sales || [], expenses: res.expenses || [] };
+    var rIds = {};
+    remote.sales.concat(remote.expenses).forEach(function (x) { rIds[x.id] = 1; });
+    var newSales = db.sales.filter(function (s) { return !rIds[s.id]; });
+    var newExps = db.expenses.filter(function (e) { return !rIds[e.id]; });
+    var extra = newSales.length + newExps.length;
+
+    if (extra > 0 && confirm("This device has " + extra + " entr" + (extra === 1 ? "y" : "ies") +
+        " not yet in the Google Sheet. Upload them now?")) {
+      newSales.forEach(function (s) { queue.push({ action: "addSale", data: s }); });
+      newExps.forEach(function (e) { queue.push({ action: "addExpense", data: e }); });
+      saveQueue();
+      db = { sales: remote.sales.concat(newSales), expenses: remote.expenses.concat(newExps) };
+    } else {
+      db = remote;
+    }
+    saveLocal();
+    renderAll();
+    unbusy(btn);
+    updateStatus();
+    toast("Connected to Google Sheets ✓");
+    syncNow(false);
+  }).catch(function (err) {
+    unbusy(btn);
+    toast("Could not connect: " + err.message);
+  });
+}
+
+function disconnectSheets() {
+  if (!apiUrl) { toast("Not connected"); return; }
+  if (!confirm("Disconnect Google Sheets? Entries will then be saved on this device only.")) return;
+  apiUrl = "";
+  localStorage.removeItem(API_KEY);
+  updateStatus();
+  toast("Disconnected");
+}
+
+function openSheet() {
+  var u = localStorage.getItem(SHEET_URL_KEY);
+  if (u) window.open(u, "_blank");
+  else toast("Connect Google Sheets first");
+}
+
+function backupNow(btn) {
+  if (!apiUrl) { toast("Connect Google Sheets first"); return; }
+  busy(btn, "Backing up…");
+  apiGet("backup").then(function (res) {
+    unbusy(btn);
+    toast(res && res.ok ? res.message : "Backup failed: " + (res && res.error));
+  }).catch(function (err) { unbusy(btn); toast("Backup failed: " + err.message); });
+}
+
+function enableAutoBackup(btn) {
+  if (!apiUrl) { toast("Connect Google Sheets first"); return; }
+  busy(btn, "Setting up…");
+  apiGet("enableAutoBackup").then(function (res) {
+    unbusy(btn);
+    toast(res && res.ok ? res.message : "Failed: " + (res && res.error));
+  }).catch(function (err) { unbusy(btn); toast("Failed: " + err.message); });
+}
+
+function updateStatus(override) {
+  var full, short, cls;
+  if (override) {
+    full = override; short = "Sync pending"; cls = "warn";
+  } else if (!apiUrl) {
+    full = "Not connected — entries are saved on this phone/computer only. Connect Google Sheets below so both partners see the same data.";
+    short = "On device"; cls = "";
+  } else if (queue.length) {
+    full = "⏳ " + queue.length + " entr" + (queue.length === 1 ? "y" : "ies") +
+      " waiting to sync to the Google Sheet — will upload automatically.";
+    short = queue.length + " to sync"; cls = "warn";
+  } else {
+    full = "✓ Connected — everything is synced to the Google Sheet.";
+    short = "Synced"; cls = "ok";
+  }
+  document.getElementById("sync-status").textContent = full;
+  document.getElementById("hdr-status").textContent = short;
+  document.getElementById("hdr-pill").className = "pill " + cls;
+}
+
+/* ---------- ui helpers ---------- */
+
+function busy(btn, label) {
+  btn.disabled = true;
+  btn.dataset.orig = btn.textContent;
+  btn.textContent = label;
+}
+function unbusy(btn) {
+  btn.disabled = false;
+  btn.textContent = btn.dataset.orig;
+}
+
+function toast(t) {
+  var m = document.getElementById("msg");
+  m.textContent = t;
+  m.classList.add("show");
+  clearTimeout(toast._t);
+  toast._t = setTimeout(function () { m.classList.remove("show"); }, 2600);
+}
+
+function todayStr() {
+  var d = new Date();
+  return d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0") + "-" + String(d.getDate()).padStart(2, "0");
+}
+
+function fmt(n) {
+  return "₹" + Number(n || 0).toLocaleString("en-IN", { maximumFractionDigits: 2 });
+}
+
+function fmtCompact(n) {
+  n = Number(n) || 0;
+  var a = Math.abs(n), s = n < 0 ? "−" : "";
+  function t(x) { return (Math.round(x * 10) / 10).toString().replace(/\.0$/, ""); }
+  if (a >= 1e7) return s + "₹" + t(a / 1e7) + "Cr";
+  if (a >= 1e5) return s + "₹" + t(a / 1e5) + "L";
+  if (a >= 1e3) return s + "₹" + t(a / 1e3) + "K";
+  return s + "₹" + Math.round(a);
+}
+
+function fmtDate(iso) {
+  var p = String(iso).split("-");
+  return p.length === 3 ? p[2] + "/" + p[1] + "/" + p[0] : iso;
+}
+
+var MONTH_NAMES = ["January","February","March","April","May","June","July","August","September","October","November","December"];
+var MONTH_SHORT = ["Jan","Feb","Mar","Apr","May","Jun","Jul","Aug","Sep","Oct","Nov","Dec"];
+
+function monthName(ym) {
+  var p = ym.split("-");
+  return MONTH_NAMES[Number(p[1]) - 1] + " " + p[0];
+}
+
+function uid() { return Date.now().toString(36) + Math.random().toString(36).slice(2, 8); }
+
+function esc(s) {
+  return String(s == null ? "" : s).replace(/[&<>"']/g, function (c) {
+    return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c];
+  });
+}
+
+function badgeClass(p) {
+  if (p === "Mahesh K") return "mahesh";
+  if (p === "Sayed") return "sayed";
+  return "company";
+}
+
+function sum(arr) { return arr.reduce(function (a, x) { return a + x.amount; }, 0); }
+
+function monthTotals(ym) {
+  return {
+    sales: sum(db.sales.filter(function (s) { return s.date.slice(0, 7) === ym; })),
+    exp: sum(db.expenses.filter(function (e) { return e.date.slice(0, 7) === ym; }))
+  };
+}
+
+function ymOffset(offset) {
+  var d = new Date();
+  var m = new Date(d.getFullYear(), d.getMonth() + offset, 1);
+  return m.getFullYear() + "-" + String(m.getMonth() + 1).padStart(2, "0");
+}
+
+/* ---------- tabs ---------- */
+
+function showTab(name) {
+  document.querySelectorAll(".tab").forEach(function (s) { s.classList.remove("active"); });
+  document.querySelectorAll("nav button").forEach(function (b) { b.classList.remove("active"); });
+  document.getElementById("tab-" + name).classList.add("active");
+  document.querySelector('nav button[data-tab="' + name + '"]').classList.add("active");
+  /* charts measure their container, so re-render when their tab becomes visible */
+  if (name === "dashboard") renderDashboard();
+  if (name === "reports") renderMonthly();
+  window.scrollTo({ top: 0 });
+}
+
+function renderAll() {
+  renderDashboard();
+  renderSales();
+  renderExpenses();
+  renderDaily();
+  renderMonthly();
+}
+
+/* ---------- charts ---------- */
+
+var tipEl;
+function showTip(html, x, y) {
+  tipEl.innerHTML = html;
+  tipEl.style.display = "block";
+  var w = tipEl.offsetWidth, h = tipEl.offsetHeight;
+  var left = Math.min(Math.max(8, x + 14), window.innerWidth - w - 8);
+  var top = y - h - 14;
+  if (top < 8) top = y + 18;
+  tipEl.style.left = left + "px";
+  tipEl.style.top = top + "px";
+}
+function hideTip() { tipEl.style.display = "none"; }
+
+function niceStep(rough) {
+  var mag = Math.pow(10, Math.floor(Math.log(rough) / Math.LN10));
+  var r = rough / mag;
+  var nf = r <= 1 ? 1 : r <= 2 ? 2 : r <= 2.5 ? 2.5 : r <= 5 ? 5 : 10;
+  return nf * mag;
+}
+
+function ticksFor(maxV) {
+  if (maxV <= 0) maxV = 1000;
+  var step = niceStep(maxV / 4);
+  var top = Math.ceil(maxV / step) * step;
+  var t = [];
+  for (var v = 0; v <= top + step / 2; v += step) t.push(v);
+  return t;
+}
+
+function roundedTopRect(x, y, w, h, r) {
+  if (h <= 0.5) return "";
+  r = Math.min(r, w / 2, h);
+  return "M" + x + "," + (y + h) +
+    " L" + x + "," + (y + r) +
+    " Q" + x + "," + y + " " + (x + r) + "," + y +
+    " L" + (x + w - r) + "," + y +
+    " Q" + (x + w) + "," + y + " " + (x + w) + "," + (y + r) +
+    " L" + (x + w) + "," + (y + h) + " Z";
+}
+
+/* grouped columns — last 6 months, sales vs expenses */
+function renderMonthsChart() {
+  var el = document.getElementById("chart-months");
+  var W = el.clientWidth;
+  if (!W) return;
+  var months = [];
+  for (var i = 5; i >= 0; i--) {
+    var ym = ymOffset(-i);
+    var t = monthTotals(ym);
+    months.push({ ym: ym, label: MONTH_SHORT[Number(ym.slice(5, 7)) - 1], sales: t.sales, exp: t.exp });
+  }
+  var maxV = 0;
+  months.forEach(function (m) { maxV = Math.max(maxV, m.sales, m.exp); });
+  if (maxV === 0) {
+    el.innerHTML = "<div class='empty'>Charts appear here once sales and expenses are entered</div>";
+    return;
+  }
+  var ticks = ticksFor(maxV);
+  var top = ticks[ticks.length - 1];
+  var H = 220, padL = 46, padR = 6, padT = 8, padB = 24;
+  var plotW = W - padL - padR, plotH = H - padT - padB;
+  var band = plotW / months.length;
+  var barW = Math.min(24, (band - 18) / 2);
+  var yOf = function (v) { return padT + plotH - (v / top) * plotH; };
+
+  var s = "<svg width='" + W + "' height='" + H + "' role='img' aria-label='Sales versus expenses for the last 6 months'>";
+  ticks.forEach(function (v) {
+    var y = yOf(v);
+    s += "<line x1='" + padL + "' y1='" + y + "' x2='" + (W - padR) + "' y2='" + y +
+      "' stroke='" + (v === 0 ? "var(--baseline)" : "var(--hairline)") + "' stroke-width='1'/>";
+    s += "<text x='" + (padL - 7) + "' y='" + (y + 3.5) + "' text-anchor='end' font-size='10.5' fill='var(--muted)'>" + fmtCompact(v) + "</text>";
+  });
+  months.forEach(function (m, i) {
+    var cx = padL + band * i + band / 2;
+    var x1 = cx - barW - 1, x2 = cx + 1;   /* 2px surface gap between the pair */
+    s += "<path d='" + roundedTopRect(x1, yOf(m.sales), barW, plotH + padT - yOf(m.sales), 4) + "' fill='var(--s1)'/>";
+    s += "<path d='" + roundedTopRect(x2, yOf(m.exp), barW, plotH + padT - yOf(m.exp), 4) + "' fill='var(--s2)'/>";
+    s += "<text x='" + cx + "' y='" + (H - 7) + "' text-anchor='middle' font-size='10.5' fill='var(--muted)'>" + m.label + "</text>";
+    s += "<rect data-i='" + i + "' x='" + (padL + band * i) + "' y='" + padT + "' width='" + band + "' height='" + plotH + "' fill='transparent'/>";
+  });
+  s += "</svg>";
+  el.innerHTML = s;
+
+  var svg = el.querySelector("svg");
+  svg.addEventListener("mousemove", function (ev) {
+    var r = ev.target.closest("rect[data-i]");
+    if (!r) { hideTip(); return; }
+    var m = months[Number(r.getAttribute("data-i"))];
+    showTip(
+      "<div class='t-title'>" + monthName(m.ym) + "</div>" +
+      "<div class='t-row'><span>Sales</span><b>" + fmt(m.sales) + "</b></div>" +
+      "<div class='t-row'><span>Expenses</span><b>" + fmt(m.exp) + "</b></div>" +
+      "<div class='t-row'><span>Profit</span><b>" + fmt(m.sales - m.exp) + "</b></div>",
+      ev.clientX, ev.clientY);
+  });
+  svg.addEventListener("mouseleave", hideTip);
+}
+
+/* 2-series line chart — daily sales & expenses for a month */
+function renderDailyLineChart(containerId, ym) {
+  var el = document.getElementById(containerId);
+  if (!el) return;
+  var W = el.clientWidth;
+  if (!W) return;
+  var p = ym.split("-");
+  var days = new Date(Number(p[0]), Number(p[1]), 0).getDate();
+  var sBy = new Array(days).fill(0), eBy = new Array(days).fill(0);
+  db.sales.forEach(function (s) { if (s.date.slice(0, 7) === ym) sBy[Number(s.date.slice(8, 10)) - 1] += s.amount; });
+  db.expenses.forEach(function (e) { if (e.date.slice(0, 7) === ym) eBy[Number(e.date.slice(8, 10)) - 1] += e.amount; });
+  var maxV = Math.max.apply(null, sBy.concat(eBy));
+  if (maxV === 0) { el.innerHTML = ""; return; }
+
+  var ticks = ticksFor(maxV);
+  var top = ticks[ticks.length - 1];
+  var H = 200, padL = 46, padR = 10, padT = 8, padB = 22;
+  var plotW = W - padL - padR, plotH = H - padT - padB;
+  var xOf = function (i) { return padL + (days === 1 ? plotW / 2 : (i / (days - 1)) * plotW); };
+  var yOf = function (v) { return padT + plotH - (v / top) * plotH; };
+  var pts = function (arr) {
+    return arr.map(function (v, i) { return xOf(i).toFixed(1) + "," + yOf(v).toFixed(1); }).join(" ");
+  };
+
+  var s = "<svg width='" + W + "' height='" + H + "' role='img' aria-label='Daily sales and expenses for " + monthName(ym) + "'>";
+  ticks.forEach(function (v) {
+    var y = yOf(v);
+    s += "<line x1='" + padL + "' y1='" + y + "' x2='" + (W - padR) + "' y2='" + y +
+      "' stroke='" + (v === 0 ? "var(--baseline)" : "var(--hairline)") + "' stroke-width='1'/>";
+    s += "<text x='" + (padL - 7) + "' y='" + (y + 3.5) + "' text-anchor='end' font-size='10.5' fill='var(--muted)'>" + fmtCompact(v) + "</text>";
+  });
+  [1, 8, 15, 22, days].forEach(function (d) {
+    if (d <= days) s += "<text x='" + xOf(d - 1) + "' y='" + (H - 5) + "' text-anchor='middle' font-size='10.5' fill='var(--muted)'>" + d + "</text>";
+  });
+  s += "<polyline points='" + pts(sBy) + "' fill='none' stroke='var(--s1)' stroke-width='2' stroke-linejoin='round' stroke-linecap='round'/>";
+  s += "<polyline points='" + pts(eBy) + "' fill='none' stroke='var(--s2)' stroke-width='2' stroke-linejoin='round' stroke-linecap='round'/>";
+  s += "<line id='" + containerId + "-cross' y1='" + padT + "' y2='" + (padT + plotH) + "' stroke='var(--baseline)' stroke-width='1' visibility='hidden'/>";
+  s += "<circle id='" + containerId + "-m1' r='5' fill='var(--s1)' stroke='var(--surface)' stroke-width='2' visibility='hidden'/>";
+  s += "<circle id='" + containerId + "-m2' r='5' fill='var(--s2)' stroke='var(--surface)' stroke-width='2' visibility='hidden'/>";
+  s += "<rect x='" + padL + "' y='" + padT + "' width='" + plotW + "' height='" + plotH + "' fill='transparent'/>";
+  s += "</svg>";
+  el.innerHTML = s;
+
+  var svg = el.querySelector("svg");
+  var cross = svg.querySelector("#" + containerId + "-cross");
+  var m1 = svg.querySelector("#" + containerId + "-m1");
+  var m2 = svg.querySelector("#" + containerId + "-m2");
+  svg.addEventListener("mousemove", function (ev) {
+    var box = svg.getBoundingClientRect();
+    var mx = ev.clientX - box.left;
+    if (mx < padL - 5 || mx > W - padR + 5) { leave(); return; }
+    var i = Math.round(((mx - padL) / plotW) * (days - 1));
+    i = Math.max(0, Math.min(days - 1, i));
+    var x = xOf(i);
+    cross.setAttribute("x1", x); cross.setAttribute("x2", x);
+    cross.setAttribute("visibility", "visible");
+    m1.setAttribute("cx", x); m1.setAttribute("cy", yOf(sBy[i])); m1.setAttribute("visibility", "visible");
+    m2.setAttribute("cx", x); m2.setAttribute("cy", yOf(eBy[i])); m2.setAttribute("visibility", "visible");
+    showTip(
+      "<div class='t-title'>" + fmtDate(ym + "-" + String(i + 1).padStart(2, "0")) + "</div>" +
+      "<div class='t-row'><span>Sales</span><b>" + fmt(sBy[i]) + "</b></div>" +
+      "<div class='t-row'><span>Expenses</span><b>" + fmt(eBy[i]) + "</b></div>" +
+      "<div class='t-row'><span>Net</span><b>" + fmt(sBy[i] - eBy[i]) + "</b></div>",
+      ev.clientX, ev.clientY);
+  });
+  function leave() {
+    cross.setAttribute("visibility", "hidden");
+    m1.setAttribute("visibility", "hidden");
+    m2.setAttribute("visibility", "hidden");
+    hideTip();
+  }
+  svg.addEventListener("mouseleave", leave);
+}
+
+/* proportional meter rows for breakdowns */
+function meterRows(obj, orange) {
+  var entries = Object.keys(obj).map(function (k) { return [k, obj[k]]; })
+    .sort(function (a, b) { return b[1] - a[1]; });
+  if (!entries.length) return "<p class='sub'>Nothing recorded.</p>";
+  var maxV = entries[0][1] || 1;
+  return entries.map(function (kv) {
+    return "<div class='mrow'><div class='mtop'><span>" + esc(kv[0]) + "</span><b>" + fmt(kv[1]) + "</b></div>" +
+      "<div class='mtrack" + (orange ? " orange" : "") + "'><div class='mfill' style='width:" +
+      Math.max(1.5, (kv[1] / maxV) * 100).toFixed(1) + "%'></div></div></div>";
+  }).join("");
+}
+
+/* ---------- stat deltas ---------- */
+
+function setDelta(id, cur, prev, upIsGood, vsLabel) {
+  var el = document.getElementById(id);
+  if (!el) return;
+  if (!prev || prev <= 0) { el.textContent = ""; return; }
+  var pct = Math.round(((cur - prev) / prev) * 100);
+  if (pct === 0) { el.textContent = "same as " + vsLabel; el.className = "delta"; return; }
+  var up = pct > 0;
+  el.textContent = (up ? "↑ " : "↓ ") + Math.abs(pct) + "% vs " + vsLabel;
+  el.className = "delta " + (up ? (upIsGood ? "up-good" : "up-bad") : (upIsGood ? "down-bad" : "down-good"));
+}
+
+/* ---------- sales ---------- */
+
+function addSale() {
+  var date = document.getElementById("s-date").value;
+  var qty = parseFloat(document.getElementById("s-qty").value) || 0;
+  var rate = parseFloat(document.getElementById("s-rate").value) || 0;
+  var amount = parseFloat(document.getElementById("s-amount").value);
+  if (isNaN(amount) || amount <= 0) amount = qty * rate;
+
+  if (!date) { toast("Please select the date"); return; }
+  if (amount <= 0) { toast("Enter amount, or quantity and rate"); return; }
+
+  var s = {
+    id: uid(), date: date,
+    material: document.getElementById("s-material").value,
+    qty: qty, unit: document.getElementById("s-unit").value, rate: rate,
+    amount: Math.round(amount * 100) / 100,
+    customer: document.getElementById("s-customer").value.trim(),
+    payment: document.getElementById("s-payment").value,
+    notes: document.getElementById("s-notes").value.trim()
+  };
+  db.sales.push(s);
+  saveLocal();
+  ["s-qty", "s-rate", "s-amount", "s-customer", "s-notes"].forEach(function (id) {
+    document.getElementById(id).value = "";
+  });
+  renderAll();
+  toast(apiUrl ? "Sale saved — syncing to Google Sheets…" : "Sale saved on this device ✓");
+  enqueue("addSale", s);
+}
+
+function deleteSale(id) {
+  if (!confirm("Delete this sale entry?")) return;
+  db.sales = db.sales.filter(function (s) { return s.id !== id; });
+  saveLocal();
+  renderAll();
+  toast("Deleted");
+  enqueue("delete", { kind: "sale", id: id });
+}
+
+function renderSales() {
+  var t = document.getElementById("s-table");
+  var rows = db.sales.slice().sort(function (a, b) { return b.date.localeCompare(a.date); }).slice(0, 100);
+  document.getElementById("s-count").textContent = "(" + db.sales.length + " total, showing latest " + rows.length + ")";
+  if (!rows.length) { t.innerHTML = '<tr><td class="empty">No sales entered yet</td></tr>'; return; }
+  var h = "<tr><th>Date</th><th>Material</th><th>Qty</th><th class='num'>Amount</th><th>Customer</th><th>Pay</th><th></th></tr>";
+  rows.forEach(function (s) {
+    h += "<tr><td>" + fmtDate(s.date) + "</td><td>" + esc(s.material) +
+      (s.notes ? "<div class='sub'>" + esc(s.notes) + "</div>" : "") + "</td><td>" +
+      (s.qty ? s.qty + " " + esc(s.unit) : "—") + "</td><td class='num'><b>" + fmt(s.amount) + "</b>" +
+      (s.rate ? "<div class='sub'>@" + fmt(s.rate) + "</div>" : "") + "</td><td>" + esc(s.customer || "—") +
+      "</td><td><span class='sub'>" + esc(s.payment) + "</span></td>" +
+      "<td><button class='del' onclick=\"deleteSale('" + s.id + "')\">✕</button></td></tr>";
+  });
+  t.innerHTML = h;
+}
+
+/* ---------- expenses ---------- */
+
+function addExpense() {
+  var date = document.getElementById("e-date").value;
+  var amount = parseFloat(document.getElementById("e-amount").value) || 0;
+  if (!date) { toast("Please select the date"); return; }
+  if (amount <= 0) { toast("Enter the expense amount"); return; }
+
+  var e = {
+    id: uid(), date: date,
+    category: document.getElementById("e-category").value,
+    amount: Math.round(amount * 100) / 100,
+    paidBy: document.getElementById("e-paidby").value,
+    notes: document.getElementById("e-notes").value.trim()
+  };
+  db.expenses.push(e);
+  saveLocal();
+  document.getElementById("e-amount").value = "";
+  document.getElementById("e-notes").value = "";
+  renderAll();
+  toast(apiUrl ? "Expense saved — syncing to Google Sheets…" : "Expense saved on this device ✓");
+  enqueue("addExpense", e);
+}
+
+function deleteExpense(id) {
+  if (!confirm("Delete this expense entry?")) return;
+  db.expenses = db.expenses.filter(function (e) { return e.id !== id; });
+  saveLocal();
+  renderAll();
+  toast("Deleted");
+  enqueue("delete", { kind: "expense", id: id });
+}
+
+function renderExpenses() {
+  var t = document.getElementById("e-table");
+  var rows = db.expenses.slice().sort(function (a, b) { return b.date.localeCompare(a.date); }).slice(0, 100);
+  document.getElementById("e-count").textContent = "(" + db.expenses.length + " total, showing latest " + rows.length + ")";
+  if (!rows.length) { t.innerHTML = '<tr><td class="empty">No expenses entered yet</td></tr>'; return; }
+  var h = "<tr><th>Date</th><th>Category</th><th class='num'>Amount</th><th>Paid by</th><th></th></tr>";
+  rows.forEach(function (e) {
+    h += "<tr><td>" + fmtDate(e.date) + "</td><td>" + esc(e.category) +
+      (e.notes ? "<div class='sub'>" + esc(e.notes) + "</div>" : "") +
+      "</td><td class='num'><b>" + fmt(e.amount) + "</b></td>" +
+      "<td><span class='badge " + badgeClass(e.paidBy) + "'>" + esc(e.paidBy) + "</span></td>" +
+      "<td><button class='del' onclick=\"deleteExpense('" + e.id + "')\">✕</button></td></tr>";
+  });
+  t.innerHTML = h;
+}
+
+/* ---------- dashboard ---------- */
+
+function renderDashboard() {
+  var today = todayStr();
+  var ym = today.slice(0, 7);
+  var prevYm = ymOffset(-1);
+
+  var tSales = sum(db.sales.filter(function (s) { return s.date === today; }));
+  var tExp = sum(db.expenses.filter(function (e) { return e.date === today; }));
+  var cur = monthTotals(ym), prev = monthTotals(prevYm);
+  var profit = cur.sales - cur.exp;
+  var prevProfit = prev.sales - prev.exp;
+  var prevLabel = MONTH_SHORT[Number(prevYm.slice(5, 7)) - 1];
+
+  document.getElementById("d-today-sales").textContent = fmt(tSales);
+  document.getElementById("d-today-exp").textContent = fmt(tExp);
+  document.getElementById("d-month-sales").textContent = fmt(cur.sales);
+  document.getElementById("d-month-exp").textContent = fmt(cur.exp);
+  setDelta("d-month-sales-d", cur.sales, prev.sales, true, prevLabel);
+  setDelta("d-month-exp-d", cur.exp, prev.exp, false, prevLabel);
+
+  var pEl = document.getElementById("d-month-profit");
+  pEl.textContent = fmt(profit);
+  pEl.className = "val " + (profit >= 0 ? "pos" : "neg");
+  var pd = document.getElementById("d-month-profit-d");
+  if (prev.sales || prev.exp) {
+    var diff = profit - prevProfit;
+    pd.textContent = (diff >= 0 ? "↑ " : "↓ ") + fmtCompact(Math.abs(diff)) + " vs " + prevLabel;
+    pd.className = "delta " + (diff >= 0 ? "up-good" : "down-bad");
+  } else { pd.textContent = ""; }
+
+  var shEl = document.getElementById("d-month-share");
+  shEl.textContent = fmt(profit / 2);
+  shEl.className = "val " + (profit >= 0 ? "pos" : "neg");
+
+  renderMonthsChart();
+
+  var ph = "";
+  PARTNERS.concat(["Company Account"]).forEach(function (p) {
+    var v = sum(db.expenses.filter(function (e) { return e.date.slice(0, 7) === ym && e.paidBy === p; }));
+    ph += "<div class='totline'><span><span class='badge " + badgeClass(p) + "'>" + p + "</span></span><b>" + fmt(v) + "</b></div>";
+  });
+  document.getElementById("d-partner-exp").innerHTML = ph;
+
+  var recent = db.sales.map(function (s) {
+    return { date: s.date, what: "Sale — " + s.material + (s.customer ? " (" + s.customer + ")" : ""), amt: s.amount, kind: "sale" };
+  }).concat(db.expenses.map(function (e) {
+    return { date: e.date, what: "Expense — " + e.category + " (" + e.paidBy + ")", amt: e.amount, kind: "exp" };
+  })).sort(function (a, b) { return b.date.localeCompare(a.date); }).slice(0, 8);
+
+  var rt = document.getElementById("d-recent");
+  if (!recent.length) {
+    rt.innerHTML = '<tr><td class="empty">No entries yet — add your first sale or expense to get started</td></tr>';
+    return;
+  }
+  rt.innerHTML = recent.map(function (r) {
+    return "<tr><td>" + fmtDate(r.date) + "</td><td>" + esc(r.what) + "</td><td class='num' style='color:var(" +
+      (r.kind === "sale" ? "--good-text" : "--bad") + ")'><b>" +
+      (r.kind === "sale" ? "+" : "−") + fmt(r.amt) + "</b></td></tr>";
+  }).join("");
+}
+
+/* ---------- reports ---------- */
+
+function renderDaily() {
+  var day = document.getElementById("r-day").value;
+  var out = document.getElementById("r-daily-out");
+  if (!day) { out.innerHTML = ""; return; }
+
+  var sales = db.sales.filter(function (s) { return s.date === day; });
+  var exps = db.expenses.filter(function (e) { return e.date === day; });
+  var sTot = sum(sales), eTot = sum(exps), net = sTot - eTot;
+
+  var h = "<div class='report-section'><h3>Sales on " + fmtDate(day) + "</h3>";
+  h += sales.length
+    ? "<div class='scroll-x'><table><tr><th>Material</th><th>Qty</th><th>Customer</th><th class='num'>Amount</th></tr>" +
+      sales.map(function (s) {
+        return "<tr><td>" + esc(s.material) + "</td><td>" + (s.qty ? s.qty + " " + esc(s.unit) : "—") +
+          "</td><td>" + esc(s.customer || "—") + "</td><td class='num'>" + fmt(s.amount) + "</td></tr>";
+      }).join("") + "</table></div>"
+    : "<p class='sub'>No sales.</p>";
+  h += "</div><div class='report-section'><h3>Expenses on " + fmtDate(day) + "</h3>";
+  h += exps.length
+    ? "<div class='scroll-x'><table><tr><th>Category</th><th>Paid by</th><th class='num'>Amount</th></tr>" +
+      exps.map(function (e) {
+        return "<tr><td>" + esc(e.category) + (e.notes ? "<div class='sub'>" + esc(e.notes) + "</div>" : "") +
+          "</td><td>" + esc(e.paidBy) + "</td><td class='num'>" + fmt(e.amount) + "</td></tr>";
+      }).join("") + "</table></div>"
+    : "<p class='sub'>No expenses.</p>";
+  h += "</div><div class='report-section'>" +
+    "<div class='totline'><span>Total sales</span><b>" + fmt(sTot) + "</b></div>" +
+    "<div class='totline'><span>Total expenses</span><b>" + fmt(eTot) + "</b></div>" +
+    "<div class='totline big'><span>Net for the day</span><b style='color:var(" +
+    (net >= 0 ? "--good-text" : "--bad") + ")'>" + fmt(net) + "</b></div></div>";
+  out.innerHTML = h;
+}
+
+function renderMonthly() {
+  var ym = document.getElementById("r-month").value;
+  var out = document.getElementById("r-monthly-out");
+  if (!ym) { out.innerHTML = ""; return; }
+
+  var sales = db.sales.filter(function (s) { return s.date.slice(0, 7) === ym; });
+  var exps = db.expenses.filter(function (e) { return e.date.slice(0, 7) === ym; });
+  var sTot = sum(sales), eTot = sum(exps), profit = sTot - eTot;
+
+  var byMat = {}, byCat = {}, byPayer = {};
+  sales.forEach(function (s) { byMat[s.material] = (byMat[s.material] || 0) + s.amount; });
+  exps.forEach(function (e) { byCat[e.category] = (byCat[e.category] || 0) + e.amount; });
+  exps.forEach(function (e) { byPayer[e.paidBy] = (byPayer[e.paidBy] || 0) + e.amount; });
+
+  var h = "<div class='report-section'>" +
+    "<div class='hero-cap'>Profit — " + monthName(ym) + "</div>" +
+    "<div class='hero-num' style='color:var(" + (profit >= 0 ? "--good-text" : "--bad") + ")'>" + fmt(profit) + "</div>" +
+    "<div class='totline' style='margin-top:10px'><span>Total sales</span><b>" + fmt(sTot) + "</b></div>" +
+    "<div class='totline'><span>Total expenditure</span><b>" + fmt(eTot) + "</b></div></div>";
+
+  h += "<div class='report-section'><h3>Day by day</h3>" +
+    "<div class='legend'><span><i class='k1'></i>Sales</span><span><i class='k2'></i>Expenses</span></div>" +
+    "<div class='chart-wrap' id='chart-daily'></div></div>";
+
+  h += "<div class='report-section'><h3>Profit sharing (50 : 50)</h3>" +
+    "<div class='totline'><span><span class='badge mahesh'>Mahesh K</span> share</span><b>" + fmt(profit / 2) + "</b></div>" +
+    "<div class='totline'><span><span class='badge sayed'>Sayed</span> share</span><b>" + fmt(profit / 2) + "</b></div></div>";
+
+  h += "<div class='report-section'><h3>Expenditure paid by each partner</h3>";
+  h += Object.keys(byPayer).length
+    ? Object.keys(byPayer).sort(function (a, b) { return byPayer[b] - byPayer[a]; }).map(function (k) {
+        return "<div class='totline'><span><span class='badge " + badgeClass(k) + "'>" + esc(k) + "</span></span><b>" + fmt(byPayer[k]) + "</b></div>";
+      }).join("")
+    : "<p class='sub'>Nothing recorded.</p>";
+  var mPaid = byPayer["Mahesh K"] || 0, sPaid = byPayer["Sayed"] || 0;
+  if (mPaid !== sPaid) {
+    var diff = Math.abs(mPaid - sPaid);
+    var more = mPaid > sPaid ? "Mahesh K" : "Sayed";
+    var less = mPaid > sPaid ? "Sayed" : "Mahesh K";
+    h += "<div class='notice'>To equalise partner spending this month: <b>" + less +
+      "</b> pays <b>" + fmt(diff / 2) + "</b> to <b>" + more + "</b> (since " + more +
+      " personally paid " + fmt(diff) + " more).</div>";
+  }
+  h += "</div>";
+
+  h += "<div class='report-section'><h3>Sales by material</h3>" + meterRows(byMat, false) + "</div>";
+  h += "<div class='report-section'><h3>Expenditure by category</h3>" + meterRows(byCat, true) + "</div>";
+  out.innerHTML = h;
+
+  renderDailyLineChart("chart-daily", ym);
+}
+
+/* ---------- download / restore ---------- */
+
+function download(name, text, type) {
+  var a = document.createElement("a");
+  a.href = URL.createObjectURL(new Blob([text], { type: type }));
+  a.download = name;
+  a.click();
+  URL.revokeObjectURL(a.href);
+}
+
+function exportBackup() {
+  download("ms-balaji-backup-" + todayStr() + ".json",
+    JSON.stringify({ sales: db.sales, expenses: db.expenses }, null, 2), "application/json");
+  toast("Backup file downloaded");
+}
+
+function importBackup(input) {
+  var f = input.files[0];
+  if (!f) return;
+  var r = new FileReader();
+  r.onload = function () {
+    input.value = "";
+    var d;
+    try {
+      d = JSON.parse(r.result);
+      if (!Array.isArray(d.sales) || !Array.isArray(d.expenses)) throw new Error("bad file");
+    } catch (e) { toast("Invalid backup file"); return; }
+    var warn = "Restore backup with " + d.sales.length + " sales and " + d.expenses.length + " expenses? This REPLACES current data";
+    warn += apiUrl ? " in the Google Sheet too (a safety copy of the sheet is made first)." : " on this device.";
+    if (!confirm(warn)) return;
+    db = { sales: d.sales, expenses: d.expenses };
+    saveLocal();
+    renderAll();
+    toast("Backup restored ✓");
+    enqueue("restore", { sales: d.sales, expenses: d.expenses });
+  };
+  r.readAsText(f);
+}
+
+function csvCell(v) {
+  v = String(v == null ? "" : v);
+  return /[",\n]/.test(v) ? '"' + v.replace(/"/g, '""') + '"' : v;
+}
+
+function exportCSV(kind) {
+  var rows;
+  if (kind === "sales") {
+    rows = [["Date", "Material", "Quantity", "Unit", "Rate", "Amount", "Customer", "Payment", "Notes"]]
+      .concat(db.sales.slice().sort(function (a, b) { return a.date.localeCompare(b.date); })
+        .map(function (s) { return [s.date, s.material, s.qty, s.unit, s.rate, s.amount, s.customer, s.payment, s.notes]; }));
+  } else {
+    rows = [["Date", "Category", "Amount", "Paid By", "Description"]]
+      .concat(db.expenses.slice().sort(function (a, b) { return a.date.localeCompare(b.date); })
+        .map(function (e) { return [e.date, e.category, e.amount, e.paidBy, e.notes]; }));
+  }
+  download("ms-balaji-" + kind + "-" + todayStr() + ".csv",
+    rows.map(function (r) { return r.map(csvCell).join(","); }).join("\n"), "text/csv");
+  toast(kind + " CSV downloaded");
+}
+
+function clearAll() {
+  var warn = "Delete ALL sales and expense data";
+  warn += apiUrl ? " from this device AND the Google Sheet? A safety backup copy of the sheet is made in Drive first." : " from this device? This cannot be undone.";
+  if (!confirm(warn)) return;
+  if (!confirm("Are you really sure? Download a backup first if you need the data.")) return;
+  db = { sales: [], expenses: [] };
+  saveLocal();
+  renderAll();
+  toast("All data deleted");
+  enqueue("clear", {});
+}
+
+/* ---------- auto amount = qty × rate ---------- */
+
+["s-qty", "s-rate"].forEach(function (id) {
+  document.getElementById(id).addEventListener("input", function () {
+    var q = parseFloat(document.getElementById("s-qty").value) || 0;
+    var r = parseFloat(document.getElementById("s-rate").value) || 0;
+    if (q > 0 && r > 0) document.getElementById("s-amount").value = Math.round(q * r * 100) / 100;
+  });
+});
+
+/* ---------- init ---------- */
+
+tipEl = document.getElementById("tip");
+document.getElementById("s-date").value = todayStr();
+document.getElementById("e-date").value = todayStr();
+document.getElementById("r-day").value = todayStr();
+document.getElementById("r-month").value = todayStr().slice(0, 7);
+if (apiUrl) document.getElementById("api-url").value = apiUrl;
+renderAll();
+updateStatus();
+syncNow(false);
+/* keep multiple devices fresh and retry pending uploads */
+setInterval(function () { if (apiUrl && !syncing) syncNow(false); }, 120000);
+var resizeT;
+window.addEventListener("resize", function () {
+  clearTimeout(resizeT);
+  resizeT = setTimeout(function () { renderMonthsChart(); renderMonthly(); }, 200);
+});
+</script>
+</body>
+</html>
