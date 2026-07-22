@@ -79,12 +79,12 @@ backup. Everyone else gets a simple login link instead (next step).
 
 Nobody else ever touches a token — they get a **login link + password**:
 
-1. Create a token for that person (Step 3 — **Read-only** for view-only partners).
-2. On your admin device: app → **Backup** tab → **User logins** card.
-3. Enter their name, choose their role, paste their token, set a password for them.
-4. Tap **Create login link** — the link is copied. Send it to them privately
-   (WhatsApp them directly), and tell them the password separately.
-5. They open the link, type the password once — logged in. The app remembers them.
+1. On your admin device: app → **Backup** tab → **User logins** card.
+2. Enter their name, choose their role, set a password for them. The token box can
+   stay **empty** — the app reuses your key. (For strict view-only that GitHub itself
+   enforces, create a read-only token for them per Step 3 and paste it here.)
+3. Tap **Create login link** → **Share on WhatsApp** — nothing to copy.
+4. Tell them the password separately. They open the link, type it once — logged in.
 
 The link contains their access key **encrypted with their password** (AES-256); only
 the right password unlocks it. If a link + password ever leaks, just delete that
@@ -131,7 +131,7 @@ whole login.
 To remove someone's access at any time: GitHub → Settings → Developer settings →
 Fine-grained tokens → delete their token. Their app stops syncing immediately.
 
-> Honest note: the "view only" restriction is enforced by GitHub itself (the read-only
-> token cannot write). The "data entry" restriction is enforced by the app screen —
-> a technically skilled entry user who extracted the token from their phone could read
-> the data on GitHub, so give entry access only to people you trust with viewing.
+> Honest note: with an empty token box, everyone shares the admin's key and ALL
+> restrictions are app-screen only — simplest, fine when you trust everyone. Paste a
+> per-person **read-only** token to make view-only enforced by GitHub itself, and use
+> per-person tokens when you want to cut off one person without affecting others.

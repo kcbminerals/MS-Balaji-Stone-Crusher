@@ -464,9 +464,8 @@
     <div class="card mgr-only">
       <h2>User logins <span class="sub">— admin</span></h2>
       <p class="sub" style="margin-bottom:12px">
-        Create a simple login for each person so they never handle tokens. Paste the
-        token you generated for them on GitHub, set a password, and send them the login
-        link — they just open it and type the password.
+        Create a simple login for each person: name, role, password — then tap Share.
+        They open the link and type the password. Nothing to copy anywhere.
       </p>
       <div class="grid2">
         <div class="field"><label>Person's name</label><input type="text" id="u-name" placeholder="e.g. Sayed"></div>
@@ -478,9 +477,18 @@
           </select>
         </div>
       </div>
-      <div class="field"><label>Token for this person</label><input type="password" id="u-token" placeholder="github_pat_… (read-only token for view-only users)"></div>
+      <div class="field"><label>Token for this person (optional)</label><input type="password" id="u-token" placeholder="Leave empty to use this device's key"></div>
+      <p class="sub" style="margin-bottom:10px">
+        Empty is fine for a family business — the person shares this device's key and the
+        app controls what they see. For strict view-only that GitHub itself enforces,
+        paste a read-only token made for them.
+      </p>
       <div class="field"><label>Set their password</label><input type="text" id="u-pass" placeholder="minimum 6 characters"></div>
       <button class="btn" onclick="createLoginLink(this)">Create login link</button>
+      <div class="btn-row" id="u-share-row" style="display:none; margin-top:10px">
+        <a class="btn" id="u-wa" target="_blank" rel="noopener">Share on WhatsApp</a>
+        <button class="btn secondary" onclick="shareLoginLink()">Share…</button>
+      </div>
       <div class="field" style="margin-top:10px">
         <input type="text" id="u-link" readonly style="display:none" onclick="this.select()">
       </div>
@@ -1442,6 +1450,7 @@ function renderMonthly() {
 /* ---------- simple user login (encrypted login links) ---------- */
 
 var pendingLoginBlob = "";
+var lastLoginMsg = "";
 
 function b64url(bytes) {
   var bin = "";
@@ -1494,7 +1503,10 @@ async function createLoginLink(btn) {
   var pass = document.getElementById("u-pass").value;
   if (!name) { toast("Enter the person's name"); return; }
   if (!/^[\w.-]+\/[\w.-]+$/.test(repo)) { toast("Fill the data repository field first (owner/name)"); return; }
-  if (!token) { toast("Paste the token you created for this person"); return; }
+  if (!token) {
+    if (!connected()) { toast("Connect this device first, or paste a token for them"); return; }
+    token = ghToken;
+  }
   if (pass.length < 6) { toast("Password must be at least 6 characters"); return; }
   busy(btn, "Creating…");
   try {
@@ -1503,14 +1515,29 @@ async function createLoginLink(btn) {
     var out = document.getElementById("u-link");
     out.style.display = "block";
     out.value = link;
-    try { await navigator.clipboard.writeText(link); toast("Login link created & copied — send it to " + name); }
-    catch (e) { out.select(); toast("Login link created — copy it and send it to " + name); }
+    lastLoginMsg = "MS Balaji Stone Crusher — app login for " + name +
+      ". Open this link and enter your password:\n" + link;
+    document.getElementById("u-wa").href = "https://wa.me/?text=" + encodeURIComponent(lastLoginMsg);
+    document.getElementById("u-share-row").style.display = "flex";
+    try { await navigator.clipboard.writeText(link); } catch (e) {}
+    toast("Login ready for " + name + " — tap Share on WhatsApp");
     document.getElementById("u-token").value = "";
     document.getElementById("u-pass").value = "";
   } catch (e) {
     toast("Could not create link: " + e.message);
   }
   unbusy(btn);
+}
+
+function shareLoginLink() {
+  if (!lastLoginMsg) { toast("Create a login link first"); return; }
+  if (navigator.share) {
+    navigator.share({ title: "MS Balaji Stone Crusher", text: lastLoginMsg }).catch(function () {});
+  } else {
+    var out = document.getElementById("u-link");
+    out.select();
+    toast("Sharing not available here — the link is selected, long-press to share");
+  }
 }
 
 function checkLoginHash() {
