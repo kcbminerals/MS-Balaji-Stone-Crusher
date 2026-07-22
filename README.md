@@ -69,15 +69,29 @@ Your business data will live only in this private repository — nobody but you 
 4. **Permissions → Repository permissions → Contents → Read and write.**
 5. Generate, and **copy the token** (starts with `github_pat_`).
 
-### Step 4 — Connect the app
+### Step 4 — Connect your own (admin) device
 
-Open the app → **Backup** tab → enter `kcbminerals/ms-balaji-data` and paste the token
-→ **Connect**. Done — every entry now saves to GitHub, and a daily snapshot backup is
-written automatically. Each partner does this once on their own phone (same repository
-name, same token — or a separate token each).
+Open the app → **Backup** tab → enter `kcbminerals/ms-balaji-data`, paste your token,
+role **Manager** → **Connect**. Every entry now saves to GitHub with a daily snapshot
+backup. Everyone else gets a simple login link instead (next step).
 
-> The token can only touch the one data repository. It is stored on your device only.
-> If a phone is ever lost, just delete that token in GitHub settings.
+### Step 4b — Create simple logins for everyone else (~1 minute per person)
+
+Nobody else ever touches a token — they get a **login link + password**:
+
+1. Create a token for that person (Step 3 — **Read-only** for view-only partners).
+2. On your admin device: app → **Backup** tab → **User logins** card.
+3. Enter their name, choose their role, paste their token, set a password for them.
+4. Tap **Create login link** — the link is copied. Send it to them privately
+   (WhatsApp them directly), and tell them the password separately.
+5. They open the link, type the password once — logged in. The app remembers them.
+
+The link contains their access key **encrypted with their password** (AES-256); only
+the right password unlocks it. If a link + password ever leaks, just delete that
+person's token on GitHub — their login stops working immediately.
+
+> Tokens are stored on each person's device only. If a phone is lost, delete that
+> person's token in GitHub settings and send a fresh login link.
 
 ### Step 5 — Google Sheet copy (optional, ~5 minutes)
 
@@ -110,8 +124,9 @@ and choose their role when connecting the app on their device:
 | **Partner — view only** | Contents: **Read-only** | See dashboard, records, all reports; cannot add, edit or delete — GitHub itself rejects any change from a read-only token |
 | **Data entry** | Contents: **Read and write** | Only the Sales and Expenses entry screens |
 
-On each person's device: open the app → Backup tab → enter the data repository +
-their token → pick their **Role for this device** → Connect.
+Give each person access with a **login link** (Step 4b above): name + role + their
+token + a password → send the link. They open it and type the password — that's their
+whole login.
 
 To remove someone's access at any time: GitHub → Settings → Developer settings →
 Fine-grained tokens → delete their token. Their app stops syncing immediately.

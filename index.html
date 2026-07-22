@@ -239,6 +239,14 @@
 
   .status-line { font-size: .8rem; color: var(--ink-2); background: var(--accent-soft); border-radius: 10px; padding: 11px 12px; margin-bottom: 12px; }
 
+  /* ---------- login ---------- */
+  #login-overlay {
+    position: fixed; inset: 0; z-index: 80; display: none;
+    align-items: center; justify-content: center;
+    background: var(--page); padding: 20px;
+  }
+  #login-overlay .login-box { width: 100%; max-width: 360px; text-align: center; }
+
   /* ---------- roles ---------- */
   body[data-role="viewer"] .form-card,
   body[data-role="viewer"] .del,
@@ -446,12 +454,36 @@
         <button class="btn" onclick="connectGitHub(this)">Connect</button>
         <button class="btn secondary" onclick="syncNow(true)">Sync now</button>
         <button class="btn secondary" onclick="openDataRepo()">View data on GitHub</button>
-        <button class="btn secondary" onclick="disconnectGitHub()">Disconnect</button>
+        <button class="btn secondary" onclick="disconnectGitHub()">Log out</button>
       </div>
       <p class="sub" style="margin-top:10px">
-        One-time setup — see the guide in the repository README. The token is kept on this
-        device only; each partner pastes the same repository name and token once.
+        Advanced — for the admin's own device. Everyone else gets a simple login link
+        from "User logins" below; access keys stay on each device only.
       </p>
+    </div>
+    <div class="card mgr-only">
+      <h2>User logins <span class="sub">— admin</span></h2>
+      <p class="sub" style="margin-bottom:12px">
+        Create a simple login for each person so they never handle tokens. Paste the
+        token you generated for them on GitHub, set a password, and send them the login
+        link — they just open it and type the password.
+      </p>
+      <div class="grid2">
+        <div class="field"><label>Person's name</label><input type="text" id="u-name" placeholder="e.g. Sayed"></div>
+        <div class="field"><label>Role</label>
+          <select id="u-role">
+            <option value="viewer">Partner — view only</option>
+            <option value="entry">Data entry — add entries only</option>
+            <option value="manager">Manager — full access</option>
+          </select>
+        </div>
+      </div>
+      <div class="field"><label>Token for this person</label><input type="password" id="u-token" placeholder="github_pat_… (read-only token for view-only users)"></div>
+      <div class="field"><label>Set their password</label><input type="text" id="u-pass" placeholder="minimum 6 characters"></div>
+      <button class="btn" onclick="createLoginLink(this)">Create login link</button>
+      <div class="field" style="margin-top:10px">
+        <input type="text" id="u-link" readonly style="display:none" onclick="this.select()">
+      </div>
     </div>
     <div class="card mgr-only">
       <h2>Automatic backups</h2>
@@ -502,6 +534,16 @@
 
 </main>
 
+<div id="login-overlay">
+  <div class="card login-box">
+    <div class="monogram" style="margin:0 auto 12px">MB</div>
+    <h2 style="margin-bottom:4px">MS Balaji Stone Crusher</h2>
+    <p class="sub" style="margin-bottom:14px">Enter the password you were given to log in</p>
+    <div class="field"><input type="password" id="login-pass" placeholder="Password" style="text-align:center"></div>
+    <button class="btn block" id="login-btn" onclick="doLogin(this)">Log in</button>
+  </div>
+</div>
+
 <div class="msg" id="msg"></div>
 <div id="tip"></div>
 
@@ -526,6 +568,7 @@ function connected() { return !!(ghRepo && ghToken); }
 var sheetMirrorUrl = localStorage.getItem(SHEET_MIRROR_KEY) || "";
 var ROLE_KEY = "msbsc_role";
 var role = localStorage.getItem(ROLE_KEY) || "manager";
+var USER_KEY = "msbsc_user";
 var syncing = false;
 
 /* ---------- theme ---------- */
@@ -788,15 +831,16 @@ function connectGitHub(btn) {
 
 function disconnectGitHub() {
   if (!connected()) { toast("Not connected"); return; }
-  if (!confirm("Disconnect GitHub? Entries will then be saved on this device only.")) return;
+  if (!confirm("Log out? Entries will then be saved on this device only.")) return;
   ghRepo = ""; ghToken = "";
   localStorage.removeItem(GH_REPO_KEY);
   localStorage.removeItem(GH_TOKEN_KEY);
   role = "manager";
   localStorage.removeItem(ROLE_KEY);
+  localStorage.removeItem(USER_KEY);
   updateStatus();
   applyRole();
-  toast("Disconnected");
+  toast("Logged out");
 }
 
 function openDataRepo() {
@@ -827,7 +871,9 @@ function updateStatus(override) {
       " waiting to sync to GitHub — will upload automatically.";
     short = queue.length + " to sync"; cls = "warn";
   } else {
-    full = "✓ Connected — everything is synced to GitHub (" + ghRepo + "). Every save keeps its full version history.";
+    var un = localStorage.getItem(USER_KEY) || "";
+    full = "✓ " + (un ? "Logged in as " + un + " — " : "Connected — ") +
+      "everything is synced to GitHub (" + ghRepo + "). Every save keeps its full version history.";
     short = "Synced"; cls = "ok";
   }
   document.getElementById("sync-status").textContent = full;
@@ -1393,6 +1439,114 @@ function renderMonthly() {
   renderDailyLineChart("chart-daily", ym);
 }
 
+/* ---------- simple user login (encrypted login links) ---------- */
+
+var pendingLoginBlob = "";
+
+function b64url(bytes) {
+  var bin = "";
+  for (var i = 0; i < bytes.length; i++) bin += String.fromCharCode(bytes[i]);
+  return btoa(bin).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
+}
+
+function b64urlDecode(s) {
+  s = s.replace(/-/g, "+").replace(/_/g, "/");
+  while (s.length % 4) s += "=";
+  var bin = atob(s);
+  var bytes = new Uint8Array(bin.length);
+  for (var i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+  return bytes;
+}
+
+function deriveKey(pass, salt) {
+  return crypto.subtle.importKey("raw", new TextEncoder().encode(pass), "PBKDF2", false, ["deriveKey"])
+    .then(function (mat) {
+      return crypto.subtle.deriveKey(
+        { name: "PBKDF2", salt: salt, iterations: 600000, hash: "SHA-256" },
+        mat, { name: "AES-GCM", length: 256 }, false, ["encrypt", "decrypt"]);
+    });
+}
+
+async function encryptLogin(obj, pass) {
+  var salt = crypto.getRandomValues(new Uint8Array(16));
+  var iv = crypto.getRandomValues(new Uint8Array(12));
+  var key = await deriveKey(pass, salt);
+  var ct = new Uint8Array(await crypto.subtle.encrypt(
+    { name: "AES-GCM", iv: iv }, key, new TextEncoder().encode(JSON.stringify(obj))));
+  var all = new Uint8Array(28 + ct.length);
+  all.set(salt); all.set(iv, 16); all.set(ct, 28);
+  return b64url(all);
+}
+
+async function decryptLogin(blob, pass) {
+  var all = b64urlDecode(blob);
+  var key = await deriveKey(pass, all.slice(0, 16));
+  var pt = await crypto.subtle.decrypt({ name: "AES-GCM", iv: all.slice(16, 28) }, key, all.slice(28));
+  return JSON.parse(new TextDecoder().decode(pt));
+}
+
+async function createLoginLink(btn) {
+  var name = document.getElementById("u-name").value.trim();
+  var r = document.getElementById("u-role").value;
+  var repo = (document.getElementById("gh-repo").value.trim() || ghRepo)
+    .replace(/^https:\/\/github\.com\//, "").replace(/\/+$/, "");
+  var token = document.getElementById("u-token").value.trim();
+  var pass = document.getElementById("u-pass").value;
+  if (!name) { toast("Enter the person's name"); return; }
+  if (!/^[\w.-]+\/[\w.-]+$/.test(repo)) { toast("Fill the data repository field first (owner/name)"); return; }
+  if (!token) { toast("Paste the token you created for this person"); return; }
+  if (pass.length < 6) { toast("Password must be at least 6 characters"); return; }
+  busy(btn, "Creating…");
+  try {
+    var blob = await encryptLogin({ n: name, r: r, repo: repo, t: token }, pass);
+    var link = location.origin + location.pathname + "#login=" + blob;
+    var out = document.getElementById("u-link");
+    out.style.display = "block";
+    out.value = link;
+    try { await navigator.clipboard.writeText(link); toast("Login link created & copied — send it to " + name); }
+    catch (e) { out.select(); toast("Login link created — copy it and send it to " + name); }
+    document.getElementById("u-token").value = "";
+    document.getElementById("u-pass").value = "";
+  } catch (e) {
+    toast("Could not create link: " + e.message);
+  }
+  unbusy(btn);
+}
+
+function checkLoginHash() {
+  var m = location.hash.match(/^#login=([A-Za-z0-9_-]+)$/);
+  if (!m) return;
+  pendingLoginBlob = m[1];
+  document.getElementById("login-overlay").style.display = "flex";
+  setTimeout(function () { document.getElementById("login-pass").focus(); }, 50);
+}
+
+async function doLogin(btn) {
+  var pass = document.getElementById("login-pass").value;
+  if (!pass) { toast("Enter the password"); return; }
+  busy(btn, "Checking…");
+  try {
+    var p = await decryptLogin(pendingLoginBlob, pass);
+    ghRepo = p.repo; ghToken = p.t; role = p.r || "manager";
+    localStorage.setItem(GH_REPO_KEY, ghRepo);
+    localStorage.setItem(GH_TOKEN_KEY, ghToken);
+    localStorage.setItem(ROLE_KEY, role);
+    localStorage.setItem(USER_KEY, p.n || "");
+    history.replaceState(null, "", location.pathname + location.search);
+    pendingLoginBlob = "";
+    document.getElementById("login-overlay").style.display = "none";
+    document.getElementById("login-pass").value = "";
+    document.getElementById("gh-repo").value = ghRepo;
+    updateStatus();
+    applyRole();
+    toast("Welcome, " + (p.n || "user") + " ✓");
+    syncNow(false);
+  } catch (e) {
+    toast("Wrong password — try again");
+  }
+  unbusy(btn);
+}
+
 /* ---------- customers ---------- */
 
 function custData() {
@@ -1590,7 +1744,11 @@ if (sheetMirrorUrl) document.getElementById("sheet-url").value = sheetMirrorUrl;
 renderAll();
 updateStatus();
 applyRole();
+checkLoginHash();
 syncNow(false);
+document.getElementById("login-pass").addEventListener("keydown", function (e) {
+  if (e.key === "Enter") doLogin(document.getElementById("login-btn"));
+});
 /* keep multiple devices fresh and retry pending uploads */
 setInterval(function () { if (connected() && !syncing) syncNow(false); }, 120000);
 var resizeT;
