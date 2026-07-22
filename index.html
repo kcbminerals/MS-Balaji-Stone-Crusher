@@ -239,6 +239,16 @@
 
   .status-line { font-size: .8rem; color: var(--ink-2); background: var(--accent-soft); border-radius: 10px; padding: 11px 12px; margin-bottom: 12px; }
 
+  /* ---------- roles ---------- */
+  body[data-role="viewer"] .form-card,
+  body[data-role="viewer"] .del,
+  body[data-role="viewer"] .mgr-only,
+  body[data-role="entry"] .del,
+  body[data-role="entry"] .mgr-only,
+  body[data-role="entry"] .viewer-tools { display: none !important; }
+  body[data-role="entry"] nav button[data-tab="dashboard"],
+  body[data-role="entry"] nav button[data-tab="reports"] { display: none !important; }
+
   .msg {
     position: fixed; bottom: calc(76px + env(safe-area-inset-bottom)); left: 50%; transform: translateX(-50%);
     background: var(--ink); color: var(--page); padding: 10px 18px; border-radius: 999px;
@@ -322,7 +332,7 @@
 
   <!-- ============ SALES ============ -->
   <section id="tab-sales" class="tab">
-    <div class="card">
+    <div class="card form-card">
       <h2>New sale</h2>
       <div class="grid2">
         <div class="field"><label>Date</label><input type="date" id="s-date"></div>
@@ -356,7 +366,7 @@
 
   <!-- ============ EXPENSES ============ -->
   <section id="tab-expenses" class="tab">
-    <div class="card">
+    <div class="card form-card">
       <h2>New expenditure</h2>
       <div class="grid2">
         <div class="field"><label>Date</label><input type="date" id="e-date"></div>
@@ -400,6 +410,15 @@
       </div>
       <div id="r-monthly-out"></div>
     </div>
+    <div class="card">
+      <h2>Customer report</h2>
+      <div class="grid2 no-print" style="margin-bottom:4px">
+        <div class="field"><label>Select customer</label><select id="c-select" onchange="renderCustomer()"></select></div>
+        <div class="field"><label>&nbsp;</label><button class="btn secondary block" onclick="window.print()">Print / save PDF</button></div>
+      </div>
+      <div id="c-summary"></div>
+      <div id="c-detail"></div>
+    </div>
   </section>
 
   <!-- ============ BACKUP / DATA ============ -->
@@ -415,6 +434,14 @@
         <label>GitHub access token (fine-grained, Contents read &amp; write on that repository only)</label>
         <input type="password" id="gh-token" placeholder="github_pat_…">
       </div>
+      <div class="field">
+        <label>Role for this device</label>
+        <select id="gh-role">
+          <option value="manager">Manager — full access</option>
+          <option value="viewer">Partner — view only</option>
+          <option value="entry">Data entry — add entries only</option>
+        </select>
+      </div>
       <div class="btn-row">
         <button class="btn" onclick="connectGitHub(this)">Connect</button>
         <button class="btn secondary" onclick="syncNow(true)">Sync now</button>
@@ -426,7 +453,7 @@
         device only; each partner pastes the same repository name and token once.
       </p>
     </div>
-    <div class="card">
+    <div class="card mgr-only">
       <h2>Automatic backups</h2>
       <p class="sub" style="margin-bottom:12px">
         Every save is a version on GitHub — the complete history is kept forever, so any
@@ -437,7 +464,7 @@
         <button class="btn" onclick="backupNow(this)">Backup now</button>
       </div>
     </div>
-    <div class="card">
+    <div class="card mgr-only">
       <h2>Google Sheet copy <span class="sub">— optional</span></h2>
       <p class="sub" style="margin-bottom:12px">
         Also keeps a live copy of all data in a Google Sheet, easy to view and print.
@@ -454,17 +481,17 @@
         <button class="btn secondary" onclick="clearSheetMirror()">Turn off</button>
       </div>
     </div>
-    <div class="card">
+    <div class="card viewer-tools">
       <h2>Download / restore</h2>
       <div class="btn-row">
         <button class="btn secondary" onclick="exportBackup()">Download backup (JSON)</button>
-        <button class="btn secondary" onclick="document.getElementById('import-file').click()">Restore from backup file</button>
+        <button class="btn secondary mgr-only" onclick="document.getElementById('import-file').click()">Restore from backup file</button>
         <input type="file" id="import-file" accept=".json" style="display:none" onchange="importBackup(this)">
         <button class="btn secondary" onclick="exportCSV('sales')">Sales CSV</button>
         <button class="btn secondary" onclick="exportCSV('expenses')">Expenses CSV</button>
       </div>
     </div>
-    <div class="card">
+    <div class="card mgr-only">
       <h2>Danger zone</h2>
       <p class="sub" style="margin-bottom:12px">
         Older versions always remain in the GitHub history and backups folder, so data can be recovered.
@@ -497,6 +524,8 @@ var ghRepo = localStorage.getItem(GH_REPO_KEY) || "";
 var ghToken = localStorage.getItem(GH_TOKEN_KEY) || "";
 function connected() { return !!(ghRepo && ghToken); }
 var sheetMirrorUrl = localStorage.getItem(SHEET_MIRROR_KEY) || "";
+var ROLE_KEY = "msbsc_role";
+var role = localStorage.getItem(ROLE_KEY) || "manager";
 var syncing = false;
 
 /* ---------- theme ---------- */
@@ -608,6 +637,11 @@ function applyOps(base) {
       var k = op.data.kind === "sale" ? "sales" : "expenses";
       out[k] = out[k].filter(function (x) { return x.id !== op.data.id; });
     }
+    if (op.action === "editSale") {
+      out.sales = out.sales.map(function (s) {
+        return s.id === op.data.id ? Object.assign({}, s, { payment: op.data.payment }) : s;
+      });
+    }
     if (op.action === "restore") out = { sales: op.data.sales.slice(), expenses: op.data.expenses.slice() };
     if (op.action === "clear") out = { sales: [], expenses: [] };
   });
@@ -656,6 +690,7 @@ async function syncNow(manual) {
 
 /* one dated snapshot per day into backups/ (first device to sync writes it) */
 function snapshotIfDue() {
+  if (role !== "manager") return;
   var today = todayStr();
   if (localStorage.getItem(SNAP_KEY) === today) return;
   localStorage.setItem(SNAP_KEY, today);
@@ -665,7 +700,7 @@ function snapshotIfDue() {
 
 /* optional live copy of all data into a Google Sheet (best-effort) */
 function mirrorToSheet() {
-  if (!sheetMirrorUrl) return;
+  if (!sheetMirrorUrl || role !== "manager") return;
   fetch(sheetMirrorUrl, {
     method: "POST",
     headers: { "Content-Type": "text/plain;charset=utf-8" },
@@ -721,6 +756,8 @@ function connectGitHub(btn) {
   }).then(function (remote) {
     localStorage.setItem(GH_REPO_KEY, repo);
     localStorage.setItem(GH_TOKEN_KEY, token);
+    role = document.getElementById("gh-role").value;
+    localStorage.setItem(ROLE_KEY, role);
     /* upload entries on this device that GitHub doesn't have yet */
     var rIds = {};
     remote.sales.concat(remote.expenses).forEach(function (x) { rIds[x.id] = 1; });
@@ -738,6 +775,7 @@ function connectGitHub(btn) {
     renderAll();
     unbusy(btn);
     updateStatus();
+    applyRole();
     toast("Connected to GitHub ✓");
     syncNow(false);
   }).catch(function (err) {
@@ -754,7 +792,10 @@ function disconnectGitHub() {
   ghRepo = ""; ghToken = "";
   localStorage.removeItem(GH_REPO_KEY);
   localStorage.removeItem(GH_TOKEN_KEY);
+  role = "manager";
+  localStorage.removeItem(ROLE_KEY);
   updateStatus();
+  applyRole();
   toast("Disconnected");
 }
 
@@ -894,6 +935,7 @@ function renderAll() {
   renderExpenses();
   renderDaily();
   renderMonthly();
+  renderCustomers();
 }
 
 /* ---------- charts ---------- */
@@ -1351,6 +1393,108 @@ function renderMonthly() {
   renderDailyLineChart("chart-daily", ym);
 }
 
+/* ---------- customers ---------- */
+
+function custData() {
+  var byCust = {};
+  db.sales.forEach(function (s) {
+    var c = (s.customer || "").trim() || "(no name)";
+    if (!byCust[c]) byCust[c] = { count: 0, total: 0, pending: 0, rows: [] };
+    byCust[c].count++;
+    byCust[c].total += s.amount;
+    if (s.payment === "Credit (pending)") byCust[c].pending += s.amount;
+    byCust[c].rows.push(s);
+  });
+  return byCust;
+}
+
+function renderCustomers() {
+  var sel = document.getElementById("c-select");
+  if (!sel) return;
+  var byCust = custData();
+  var names = Object.keys(byCust).sort(function (a, b) { return byCust[b].total - byCust[a].total; });
+  var current = sel.value || "__all__";
+  sel.innerHTML = "<option value='__all__'>All customers</option>" + names.map(function (n) {
+    return "<option>" + esc(n) + "</option>";
+  }).join("");
+  sel.value = (current !== "__all__" && names.indexOf(current) >= 0) ? current : "__all__";
+  renderCustomer();
+}
+
+function renderCustomer() {
+  var sel = document.getElementById("c-select");
+  var sumEl = document.getElementById("c-summary");
+  var detEl = document.getElementById("c-detail");
+  if (!sel) return;
+  var byCust = custData();
+  var names = Object.keys(byCust).sort(function (a, b) { return byCust[b].total - byCust[a].total; });
+  if (!names.length) {
+    sumEl.innerHTML = "<p class='sub'>No customers recorded yet — fill the Customer field when saving sales.</p>";
+    detEl.innerHTML = "";
+    return;
+  }
+  if (sel.value === "__all__") {
+    var totPending = 0;
+    var h = "<div class='scroll-x'><table><tr><th>Customer</th><th class='num'>Sales</th><th class='num'>Total</th><th class='num'>Credit pending</th></tr>";
+    names.forEach(function (n) {
+      var c = byCust[n];
+      totPending += c.pending;
+      h += "<tr><td>" + esc(n) + "</td><td class='num'>" + c.count + "</td><td class='num'>" + fmt(c.total) +
+        "</td><td class='num'" + (c.pending ? " style='color:var(--bad);font-weight:700'" : "") + ">" + fmt(c.pending) + "</td></tr>";
+    });
+    h += "</table></div><div class='totline big'><span>Total credit pending (all customers)</span><b style='color:var(--bad)'>" + fmt(totPending) + "</b></div>";
+    sumEl.innerHTML = h;
+    detEl.innerHTML = "";
+    return;
+  }
+  var c = byCust[sel.value];
+  if (!c) { sumEl.innerHTML = ""; detEl.innerHTML = ""; return; }
+  sumEl.innerHTML =
+    "<div class='totline'><span>Total business</span><b>" + fmt(c.total) + "</b></div>" +
+    "<div class='totline'><span>Received</span><b>" + fmt(c.total - c.pending) + "</b></div>" +
+    "<div class='totline big'><span>Credit pending</span><b style='color:" +
+    (c.pending ? "var(--bad)" : "var(--good-text)") + "'>" + fmt(c.pending) + "</b></div>";
+  var rows = c.rows.slice().sort(function (a, b) { return b.date.localeCompare(a.date); });
+  var h = "<div class='report-section'><h3>All entries — " + esc(sel.value) + "</h3><div class='scroll-x'><table>" +
+    "<tr><th>Date</th><th>Material</th><th class='num'>Amount</th><th>Payment</th></tr>";
+  rows.forEach(function (s) {
+    var credit = s.payment === "Credit (pending)";
+    h += "<tr><td>" + fmtDate(s.date) + "</td><td>" + esc(s.material) +
+      (s.qty ? "<div class='sub'>" + s.qty + " " + esc(s.unit) + "</div>" : "") +
+      "</td><td class='num'><b>" + fmt(s.amount) + "</b></td><td>" +
+      (credit
+        ? "<span style='color:var(--bad);font-weight:600'>Credit pending</span> <button class='btn secondary mgr-only' style='padding:4px 10px;font-size:.72rem' onclick=\"markPaid('" + s.id + "')\">Mark paid</button>"
+        : "<span class='sub'>" + esc(s.payment) + "</span>") +
+      "</td></tr>";
+  });
+  h += "</table></div></div>";
+  detEl.innerHTML = h;
+}
+
+function markPaid(id) {
+  if (!confirm("Mark this credit sale as paid?")) return;
+  db.sales = db.sales.map(function (s) {
+    return s.id === id ? Object.assign({}, s, { payment: "Paid (cleared)" }) : s;
+  });
+  saveLocal();
+  renderAll();
+  toast("Marked as paid ✓");
+  enqueue("editSale", { id: id, payment: "Paid (cleared)" });
+}
+
+/* ---------- roles ---------- */
+
+function applyRole() {
+  var r = connected() ? role : "manager";
+  document.body.setAttribute("data-role", r);
+  var sel = document.getElementById("gh-role");
+  if (sel) sel.value = role;
+  if (r === "entry") {
+    var active = document.querySelector(".tab.active");
+    if (active && (active.id === "tab-dashboard" || active.id === "tab-reports")) showTab("sales");
+  }
+}
+
 /* ---------- download / restore ---------- */
 
 function download(name, text, type) {
@@ -1445,6 +1589,7 @@ if (ghToken) document.getElementById("gh-token").value = ghToken;
 if (sheetMirrorUrl) document.getElementById("sheet-url").value = sheetMirrorUrl;
 renderAll();
 updateStatus();
+applyRole();
 syncNow(false);
 /* keep multiple devices fresh and retry pending uploads */
 setInterval(function () { if (connected() && !syncing) syncNow(false); }, 120000);

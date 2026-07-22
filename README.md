@@ -16,6 +16,10 @@ optional live copy in a Google Sheet.
 - **Reports** — daily report; monthly report with profit, 50:50 profit split, a
   day-by-day chart, partner spending settlement suggestion, sales by material and
   expenses by category; **Print / save PDF** buttons
+- **Customer report** — every customer's total business, entry-by-entry statement, and
+  **credit (pending) tracking** with one-tap "Mark paid" and a total-outstanding figure
+- **User roles** — Manager (full access), Partner (view everything, edit nothing —
+  enforced by GitHub via a read-only token), Data entry (entry screens only)
 - **Light & dark themes**, phone-app style navigation
 - **Works offline** — entries save on the device instantly and sync automatically
 
@@ -91,3 +95,28 @@ small bridge inside the sheet:
 After every save the sheet's "Sales" and "Expenses" tabs are rewritten to match the app.
 Keep the bridge URL private. GitHub remains the main store — if the sheet is ever edited
 by hand, the next save overwrites it.
+
+---
+
+## User IDs & roles (admin control)
+
+The **admin** is whoever owns the GitHub account — only they can create or revoke
+access. To give someone access, create a fine-grained token for them (Part 3 above)
+and choose their role when connecting the app on their device:
+
+| Role | Token to create for them | What they can do |
+|---|---|---|
+| **Manager** | Contents: **Read and write** | Everything — entries, reports, backups, delete, mark credit paid |
+| **Partner — view only** | Contents: **Read-only** | See dashboard, records, all reports; cannot add, edit or delete — GitHub itself rejects any change from a read-only token |
+| **Data entry** | Contents: **Read and write** | Only the Sales and Expenses entry screens |
+
+On each person's device: open the app → Backup tab → enter the data repository +
+their token → pick their **Role for this device** → Connect.
+
+To remove someone's access at any time: GitHub → Settings → Developer settings →
+Fine-grained tokens → delete their token. Their app stops syncing immediately.
+
+> Honest note: the "view only" restriction is enforced by GitHub itself (the read-only
+> token cannot write). The "data entry" restriction is enforced by the app screen —
+> a technically skilled entry user who extracted the token from their phone could read
+> the data on GitHub, so give entry access only to people you trust with viewing.
