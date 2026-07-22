@@ -1,18 +1,11 @@
 # MS Balaji Stone Crusher — Sales & Expenditure App
 
-A polished business app for the stone crusher partnership of **Mahesh K** and **Sayed**,
-hosted free on GitHub Pages, with data stored in Google Sheets and multiple layers of backup.
+A polished business app for the stone crusher partnership of **Mahesh K** and **Sayed**.
+The app is a single static page; **GitHub itself stores the data** (every save is a
+version-controlled commit in a private repository), with automatic daily backups and an
+optional live copy in a Google Sheet.
 
-## The app
-
-Once GitHub Pages is enabled (see below), the app is live at:
-
-**https://kcbminerals.github.io/MS-Balaji-Stone-Crusher/**
-
-Open it on any phone or computer. On a phone, use Chrome's menu → **Add to Home screen**
-so it opens like a normal app.
-
-### Features
+## Features
 
 - **Dashboard** — today's and this month's sales, expenses, profit, each partner's 50%
   share, month-vs-month change indicators, and a 6-month sales vs expenses chart
@@ -24,56 +17,77 @@ so it opens like a normal app.
   day-by-day chart, partner spending settlement suggestion, sales by material and
   expenses by category; **Print / save PDF** buttons
 - **Light & dark themes**, phone-app style navigation
-- **Works offline** — entries save on the device and sync automatically when
-  internet returns
+- **Works offline** — entries save on the device instantly and sync automatically
 
-### Where the data lives
+## Where the data lives
 
 | Copy | Where | How |
 |---|---|---|
-| Main store | Google Sheet ("Sales" / "Expenses" tabs) | Every entry syncs to a row |
-| Extra backup | Drive folder "MS Balaji Stone Crusher Backups" | Nightly auto-backup + "Backup now" button (latest 30 kept) |
-| Manual backup | JSON / CSV files you download | Backup tab in the app |
+| Main store | Private GitHub repository (`data/db.json`) | Every save is a commit — full history kept forever |
+| Daily backup | `backups/` folder in the data repository | Dated snapshot written automatically once a day |
+| Manual backup | "Backup now" button + JSON / CSV downloads | Backup tab in the app |
+| Google Sheet copy *(optional)* | Your Google Sheet ("Sales" / "Expenses" tabs) | Live mirror after every save |
 | Device copy | The phone/computer's browser storage | Instant saves + offline viewing |
 
 ---
 
 ## Setup
 
-### Step 1 — Turn on the app website (once)
+### Step 1 — Put the app online (choose either, once)
 
-The repository includes a workflow that publishes the app automatically. If the link
-above doesn't work yet: open the repository's **Settings → Pages → Source →
-GitHub Actions**, then go to the **Actions** tab and re-run the
-"Deploy app to GitHub Pages" workflow.
+**Option A — GitHub Pages (free):** open this repository on github.com →
+**Settings → Pages → Source → GitHub Actions**. The included workflow then publishes the
+app at **https://kcbminerals.github.io/MS-Balaji-Stone-Crusher/** on every update
+(if needed, re-run "Deploy app to GitHub Pages" from the Actions tab once).
 
-> The app page is public, but it contains **no business data** — data stays in your
-> Google Sheet and on your devices.
+**Option B — Vercel (free):** go to [vercel.com/new](https://vercel.com/new), sign in
+with GitHub, and **Import** this repository. No configuration needed — Vercel gives you
+a link like `ms-balaji-stone-crusher.vercel.app` and republishes automatically on every
+update.
 
-### Step 2 — Connect Google Sheets (once, about 5–10 minutes)
+On a phone, open the link in Chrome → menu → **Add to Home screen** so it opens like a
+normal app. The app page itself contains **no business data**.
 
-1. Go to [sheets.new](https://sheets.new) (logged in to your Google account) and name
-   the spreadsheet **MS Balaji Stone Crusher**.
-2. In the sheet's menu: **Extensions → Apps Script**. Delete the starter code in
-   `Code.gs` and paste the full contents of [`apps-script/Code.gs`](apps-script/Code.gs).
-3. (Optional) Also add an HTML file named exactly `Index` and paste
-   [`apps-script/Index.html`](apps-script/Index.html) — this gives you a built-in
-   fallback app served by Google itself at the same URL.
-4. Save (Ctrl+S), then click **Deploy → New deployment** → gear icon → **Web app**:
-   - **Execute as**: *Me*
-   - **Who has access**: ***Anyone*** ← must be "Anyone" for the app to connect
-5. Click **Deploy**, authorize the permissions when asked
-   (Advanced → Go to project → Allow), and **copy the Web app URL** (ends with `/exec`).
-6. Open the app → **Backup** tab → paste the URL → **Connect**.
-7. Tap **Turn on daily auto-backup** once.
+### Step 2 — Create the private data repository (once, ~2 minutes)
 
-Keep the Web app URL private — anyone who has it can read and write the sheet's data.
-Each partner pastes the same URL once on their own phone; after that both see the
-same live data.
+1. Go to [github.com/new](https://github.com/new).
+2. Name: **ms-balaji-data** · Visibility: **Private** · tick "Add a README file" → Create.
 
-### Updating the app later
+Your business data will live only in this private repository — nobody but you can see it.
 
-Any change pushed to this repository's default branch republishes the site
-automatically via GitHub Actions. If `apps-script/Code.gs` changes, paste the new
-version into Apps Script and use **Deploy → Manage deployments → Edit →
-New version → Deploy** (the URL stays the same).
+### Step 3 — Create an access token (once, ~3 minutes)
+
+1. On github.com: your profile photo → **Settings → Developer settings →
+   Personal access tokens → Fine-grained tokens → Generate new token**.
+2. Name: `ms-balaji-app` · Expiration: choose **Custom** and set it far in the future
+   (or the maximum offered).
+3. **Repository access**: "Only select repositories" → choose **ms-balaji-data** only.
+4. **Permissions → Repository permissions → Contents → Read and write.**
+5. Generate, and **copy the token** (starts with `github_pat_`).
+
+### Step 4 — Connect the app
+
+Open the app → **Backup** tab → enter `kcbminerals/ms-balaji-data` and paste the token
+→ **Connect**. Done — every entry now saves to GitHub, and a daily snapshot backup is
+written automatically. Each partner does this once on their own phone (same repository
+name, same token — or a separate token each).
+
+> The token can only touch the one data repository. It is stored on your device only.
+> If a phone is ever lost, just delete that token in GitHub settings.
+
+### Step 5 — Google Sheet copy (optional, ~5 minutes)
+
+If you also want all data mirrored live into a Google Sheet (nice for viewing and
+printing): a web page cannot write into a Google Sheet directly — Google requires a
+small bridge inside the sheet:
+
+1. Go to [sheets.new](https://sheets.new) and name the sheet **MS Balaji Stone Crusher**.
+2. **Extensions → Apps Script** → replace the starter code with
+   [`sheets-mirror/Code.gs`](sheets-mirror/Code.gs) → save.
+3. **Deploy → New deployment** → gear → **Web app** → Execute as: *Me* · Who has access:
+   ***Anyone*** → Deploy → authorize → copy the URL (ends with `/exec`).
+4. In the app: **Backup** tab → "Google Sheet copy" → paste the URL → **Save & test**.
+
+After every save the sheet's "Sales" and "Expenses" tabs are rewritten to match the app.
+Keep the bridge URL private. GitHub remains the main store — if the sheet is ever edited
+by hand, the next save overwrites it.

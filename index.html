@@ -405,29 +405,53 @@
   <!-- ============ BACKUP / DATA ============ -->
   <section id="tab-data" class="tab">
     <div class="card">
-      <h2>Google Sheets connection</h2>
+      <h2>GitHub data connection</h2>
       <div class="status-line" id="sync-status">Not connected — entries are saved on this phone/computer only</div>
       <div class="field">
-        <label>Apps Script Web App URL (one-time setup — see the guide in the repository)</label>
-        <input type="url" id="api-url" placeholder="https://script.google.com/macros/s/…/exec">
+        <label>Data repository (private) — owner/name</label>
+        <input type="text" id="gh-repo" placeholder="kcbminerals/ms-balaji-data">
+      </div>
+      <div class="field">
+        <label>GitHub access token (fine-grained, Contents read &amp; write on that repository only)</label>
+        <input type="password" id="gh-token" placeholder="github_pat_…">
       </div>
       <div class="btn-row">
-        <button class="btn" onclick="connectSheets(this)">Connect</button>
+        <button class="btn" onclick="connectGitHub(this)">Connect</button>
         <button class="btn secondary" onclick="syncNow(true)">Sync now</button>
-        <button class="btn secondary" onclick="openSheet()">Open Google Sheet</button>
-        <button class="btn secondary" onclick="disconnectSheets()">Disconnect</button>
+        <button class="btn secondary" onclick="openDataRepo()">View data on GitHub</button>
+        <button class="btn secondary" onclick="disconnectGitHub()">Disconnect</button>
       </div>
+      <p class="sub" style="margin-top:10px">
+        One-time setup — see the guide in the repository README. The token is kept on this
+        device only; each partner pastes the same repository name and token once.
+      </p>
     </div>
     <div class="card">
-      <h2>Extra backups (Google Drive)</h2>
+      <h2>Automatic backups</h2>
       <p class="sub" style="margin-bottom:12px">
-        A backup copies the whole Google Sheet into a Drive folder called
-        "MS Balaji Stone Crusher Backups" (latest 30 copies are kept). Turn on daily
-        auto-backup once and it runs every night automatically. Needs the connection above.
+        Every save is a version on GitHub — the complete history is kept forever, so any
+        older state can be recovered. On top of that, a dated snapshot file is written to
+        the data repository's <b>backups</b> folder once a day automatically.
       </p>
       <div class="btn-row">
         <button class="btn" onclick="backupNow(this)">Backup now</button>
-        <button class="btn secondary" onclick="enableAutoBackup(this)">Turn on daily auto-backup</button>
+      </div>
+    </div>
+    <div class="card">
+      <h2>Google Sheet copy <span class="sub">— optional</span></h2>
+      <p class="sub" style="margin-bottom:12px">
+        Also keeps a live copy of all data in a Google Sheet, easy to view and print.
+        GitHub remains the main store. Needs a small one-time bridge pasted into the
+        sheet (<b>sheets-mirror/Code.gs</b> — steps in the README), because Google only
+        lets a web page write into a Sheet through such a bridge.
+      </p>
+      <div class="field">
+        <label>Sheet bridge URL</label>
+        <input type="url" id="sheet-url" placeholder="https://script.google.com/macros/s/…/exec">
+      </div>
+      <div class="btn-row">
+        <button class="btn secondary" onclick="saveSheetMirror(this)">Save &amp; test</button>
+        <button class="btn secondary" onclick="clearSheetMirror()">Turn off</button>
       </div>
     </div>
     <div class="card">
@@ -443,7 +467,7 @@
     <div class="card">
       <h2>Danger zone</h2>
       <p class="sub" style="margin-bottom:12px">
-        If Google Sheets is connected, a safety backup copy is made in Drive before deleting.
+        Older versions always remain in the GitHub history and backups folder, so data can be recovered.
       </p>
       <button class="btn danger" onclick="clearAll()">Delete all data</button>
     </div>
@@ -459,14 +483,20 @@
 
 var STORE_KEY = "msbsc_data_v1";
 var QUEUE_KEY = "msbsc_queue_v1";
-var API_KEY = "msbsc_api_url";
-var SHEET_URL_KEY = "msbsc_sheet_url";
+var GH_REPO_KEY = "msbsc_gh_repo";
+var GH_TOKEN_KEY = "msbsc_gh_token";
+var SNAP_KEY = "msbsc_last_snapshot";
+var SHEET_MIRROR_KEY = "msbsc_sheet_mirror";
+var DATA_PATH = "data/db.json";
 var THEME_KEY = "msbsc_theme";
 var PARTNERS = ["Mahesh K", "Sayed"];
 
 var db = loadJSON(STORE_KEY) || { sales: [], expenses: [] };
 var queue = loadJSON(QUEUE_KEY) || [];
-var apiUrl = localStorage.getItem(API_KEY) || "";
+var ghRepo = localStorage.getItem(GH_REPO_KEY) || "";
+var ghToken = localStorage.getItem(GH_TOKEN_KEY) || "";
+function connected() { return !!(ghRepo && ghToken); }
+var sheetMirrorUrl = localStorage.getItem(SHEET_MIRROR_KEY) || "";
 var syncing = false;
 
 /* ---------- theme ---------- */
@@ -498,52 +528,125 @@ function loadJSON(k) {
 function saveLocal() { try { localStorage.setItem(STORE_KEY, JSON.stringify(db)); } catch (e) {} }
 function saveQueue() { try { localStorage.setItem(QUEUE_KEY, JSON.stringify(queue)); } catch (e) {} }
 
-/* ---------- Google Sheets sync ---------- */
+/* ---------- GitHub sync ---------- */
 
-function apiGet(action) {
-  return fetch(apiUrl + "?action=" + action).then(function (r) { return r.json(); });
+var dataSha = null;   /* sha of data/db.json at last fetch */
+
+function ghReq(method, path, body) {
+  return fetch("https://api.github.com/" + path, {
+    method: method,
+    headers: {
+      "Authorization": "Bearer " + ghToken,
+      "Accept": "application/vnd.github+json"
+    },
+    body: body ? JSON.stringify(body) : undefined
+  }).then(function (r) {
+    return r.text().then(function (t) {
+      var j = null;
+      try { j = t ? JSON.parse(t) : null; } catch (e) {}
+      return { status: r.status, ok: r.ok, body: j };
+    });
+  });
 }
 
-function apiPost(action, data) {
-  return fetch(apiUrl, {
-    method: "POST",
-    headers: { "Content-Type": "text/plain;charset=utf-8" },
-    body: JSON.stringify({ action: action, data: data })
-  }).then(function (r) { return r.json(); });
+function b64encode(str) {
+  var bytes = new TextEncoder().encode(str);
+  var bin = "";
+  for (var i = 0; i < bytes.length; i++) bin += String.fromCharCode(bytes[i]);
+  return btoa(bin);
+}
+
+function b64decode(b64) {
+  var bin = atob(String(b64).replace(/\s/g, ""));
+  var bytes = new Uint8Array(bin.length);
+  for (var i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+  return new TextDecoder().decode(bytes);
+}
+
+function ghError(r) {
+  if (r.status === 401) return "token not accepted — check the access token";
+  if (r.status === 403) return "no permission — the token needs Contents read & write";
+  if (r.status === 404) return "repository not found — check the name and token access";
+  return "GitHub error " + r.status + ((r.body && r.body.message) ? " (" + r.body.message + ")" : "");
+}
+
+function fetchRemote() {
+  return ghReq("GET", "repos/" + ghRepo + "/contents/" + DATA_PATH).then(function (r) {
+    if (r.status === 404) { dataSha = null; return { sales: [], expenses: [] }; }
+    if (!r.ok) throw new Error(ghError(r));
+    dataSha = r.body.sha;
+    var d = JSON.parse(b64decode(r.body.content));
+    return { sales: d.sales || [], expenses: d.expenses || [] };
+  });
+}
+
+function putFile(path, contentStr, message, sha) {
+  var body = { message: message, content: b64encode(contentStr) };
+  if (sha) body.sha = sha;
+  return ghReq("PUT", "repos/" + ghRepo + "/contents/" + path, body);
 }
 
 function enqueue(action, data) {
-  if (!apiUrl) return;
+  if (!connected()) return;
   queue.push({ action: action, data: data });
   saveQueue();
   updateStatus();
   syncNow(false);
 }
 
+/* apply pending local changes on top of fetched data */
+function applyOps(base) {
+  var out = { sales: base.sales.slice(), expenses: base.expenses.slice() };
+  queue.forEach(function (op) {
+    if (op.action === "addSale" && !out.sales.some(function (s) { return s.id === op.data.id; })) {
+      out.sales.push(op.data);
+    }
+    if (op.action === "addExpense" && !out.expenses.some(function (e) { return e.id === op.data.id; })) {
+      out.expenses.push(op.data);
+    }
+    if (op.action === "delete") {
+      var k = op.data.kind === "sale" ? "sales" : "expenses";
+      out[k] = out[k].filter(function (x) { return x.id !== op.data.id; });
+    }
+    if (op.action === "restore") out = { sales: op.data.sales.slice(), expenses: op.data.expenses.slice() };
+    if (op.action === "clear") out = { sales: [], expenses: [] };
+  });
+  return out;
+}
+
 async function syncNow(manual) {
-  if (!apiUrl) { if (manual) toast("Google Sheets is not connected yet"); return; }
+  if (!connected()) { if (manual) toast("GitHub is not connected yet"); return; }
   if (syncing) return;
   syncing = true;
-  var errored = false;
+  var errored = false, wrote = false;
   try {
-    while (queue.length) {
-      var op = queue[0];
-      var res = await apiPost(op.action, op.data);
-      if (!res || !res.ok) throw new Error((res && res.error) || "server error");
-      queue.shift();
-      saveQueue();
+    var merged, attempts = 0;
+    while (true) {
+      var remote = await fetchRemote();
+      var pending = queue.length;
+      merged = applyOps(remote);
+      if (pending === 0 && dataSha !== null) break;   /* nothing to write */
+      var res = await putFile(DATA_PATH, JSON.stringify(merged, null, 2),
+        "Update sales & expense data", dataSha);
+      if (res.ok) {
+        queue.splice(0, pending);
+        saveQueue();
+        wrote = true;
+        break;
+      }
+      /* another device saved in between — refetch and merge again */
+      if ((res.status === 409 || res.status === 422) && attempts < 3) { attempts++; continue; }
+      throw new Error(ghError(res));
     }
-    var got = await apiGet("get");
-    if (!got || !got.ok) throw new Error((got && got.error) || "server error");
-    db = { sales: got.sales || [], expenses: got.expenses || [] };
-    applyQueue();
+    db = applyOps(merged);
     saveLocal();
-    if (got.sheetUrl) localStorage.setItem(SHEET_URL_KEY, got.sheetUrl);
     renderAll();
-    if (manual) toast("Synced with Google Sheets ✓");
+    snapshotIfDue();
+    if (wrote) mirrorToSheet();
+    if (manual) toast("Synced with GitHub ✓");
   } catch (err) {
     errored = true;
-    updateStatus("⚠ Could not reach the Google Sheet — entries are safe on this device and will sync automatically");
+    updateStatus("⚠ Could not reach GitHub — entries are safe on this device and will sync automatically");
     if (manual) toast("Sync failed: " + err.message);
   } finally {
     syncing = false;
@@ -551,109 +654,139 @@ async function syncNow(manual) {
   }
 }
 
-/* re-apply queued (not yet uploaded) changes on top of freshly pulled data */
-function applyQueue() {
-  queue.forEach(function (op) {
-    if (op.action === "addSale" && !db.sales.some(function (s) { return s.id === op.data.id; })) {
-      db.sales.push(op.data);
-    }
-    if (op.action === "addExpense" && !db.expenses.some(function (e) { return e.id === op.data.id; })) {
-      db.expenses.push(op.data);
-    }
-    if (op.action === "delete") {
-      var k = op.data.kind === "sale" ? "sales" : "expenses";
-      db[k] = db[k].filter(function (x) { return x.id !== op.data.id; });
-    }
+/* one dated snapshot per day into backups/ (first device to sync writes it) */
+function snapshotIfDue() {
+  var today = todayStr();
+  if (localStorage.getItem(SNAP_KEY) === today) return;
+  localStorage.setItem(SNAP_KEY, today);
+  putFile("backups/" + today + ".json", JSON.stringify(db, null, 2), "Daily backup " + today)
+    .catch(function () {});
+}
+
+/* optional live copy of all data into a Google Sheet (best-effort) */
+function mirrorToSheet() {
+  if (!sheetMirrorUrl) return;
+  fetch(sheetMirrorUrl, {
+    method: "POST",
+    headers: { "Content-Type": "text/plain;charset=utf-8" },
+    body: JSON.stringify({ sales: db.sales, expenses: db.expenses })
+  }).catch(function () {});
+}
+
+function saveSheetMirror(btn) {
+  var url = document.getElementById("sheet-url").value.trim();
+  if (!/^https:\/\/script\.google\.com\/.+\/exec$/.test(url)) {
+    toast("Paste the bridge URL from the sheet (ends with /exec)");
+    return;
+  }
+  busy(btn, "Testing…");
+  fetch(url, {
+    method: "POST",
+    headers: { "Content-Type": "text/plain;charset=utf-8" },
+    body: JSON.stringify({ sales: db.sales, expenses: db.expenses })
+  }).then(function (r) { return r.json(); }).then(function (res) {
+    if (!(res && res.ok)) throw new Error((res && res.error) || "unexpected reply");
+    sheetMirrorUrl = url;
+    localStorage.setItem(SHEET_MIRROR_KEY, url);
+    unbusy(btn);
+    toast("Google Sheet copy is ON ✓ (" + res.sales + " sales, " + res.expenses + " expenses written)");
+  }).catch(function (err) {
+    unbusy(btn);
+    toast("Could not reach the sheet bridge: " + err.message);
   });
 }
 
-function connectSheets(btn) {
-  var url = document.getElementById("api-url").value.trim();
-  if (!/^https:\/\/script\.google\.com\/.+\/exec$/.test(url)) {
-    toast("Paste the Web App URL from Apps Script (ends with /exec)");
-    return;
-  }
-  busy(btn, "Connecting…");
-  fetch(url + "?action=get").then(function (r) { return r.json(); }).then(function (res) {
-    if (!res || !res.ok) throw new Error((res && res.error) || "Unexpected reply");
-    apiUrl = url;
-    localStorage.setItem(API_KEY, url);
-    if (res.sheetUrl) localStorage.setItem(SHEET_URL_KEY, res.sheetUrl);
+function clearSheetMirror() {
+  sheetMirrorUrl = "";
+  localStorage.removeItem(SHEET_MIRROR_KEY);
+  document.getElementById("sheet-url").value = "";
+  toast("Google Sheet copy turned off");
+}
 
-    var remote = { sales: res.sales || [], expenses: res.expenses || [] };
+function connectGitHub(btn) {
+  var repo = document.getElementById("gh-repo").value.trim()
+    .replace(/^https:\/\/github\.com\//, "").replace(/\/+$/, "");
+  var token = document.getElementById("gh-token").value.trim();
+  if (!/^[\w.-]+\/[\w.-]+$/.test(repo)) { toast("Enter the data repository as owner/name"); return; }
+  if (!token) { toast("Paste the GitHub access token"); return; }
+  busy(btn, "Connecting…");
+  ghRepo = repo; ghToken = token;
+  ghReq("GET", "repos/" + repo).then(function (r) {
+    if (!r.ok) throw new Error(ghError(r));
+    if (r.body && r.body.private === false &&
+        !confirm("Warning: this repository is PUBLIC — anyone could see the business data. A private repository is strongly recommended. Connect anyway?")) {
+      throw new Error("cancelled");
+    }
+    return fetchRemote();
+  }).then(function (remote) {
+    localStorage.setItem(GH_REPO_KEY, repo);
+    localStorage.setItem(GH_TOKEN_KEY, token);
+    /* upload entries on this device that GitHub doesn't have yet */
     var rIds = {};
     remote.sales.concat(remote.expenses).forEach(function (x) { rIds[x.id] = 1; });
     var newSales = db.sales.filter(function (s) { return !rIds[s.id]; });
     var newExps = db.expenses.filter(function (e) { return !rIds[e.id]; });
     var extra = newSales.length + newExps.length;
-
     if (extra > 0 && confirm("This device has " + extra + " entr" + (extra === 1 ? "y" : "ies") +
-        " not yet in the Google Sheet. Upload them now?")) {
+        " not yet on GitHub. Upload them now?")) {
       newSales.forEach(function (s) { queue.push({ action: "addSale", data: s }); });
       newExps.forEach(function (e) { queue.push({ action: "addExpense", data: e }); });
       saveQueue();
-      db = { sales: remote.sales.concat(newSales), expenses: remote.expenses.concat(newExps) };
-    } else {
-      db = remote;
     }
+    db = applyOps(remote);
     saveLocal();
     renderAll();
     unbusy(btn);
     updateStatus();
-    toast("Connected to Google Sheets ✓");
+    toast("Connected to GitHub ✓");
     syncNow(false);
   }).catch(function (err) {
+    ghRepo = localStorage.getItem(GH_REPO_KEY) || "";
+    ghToken = localStorage.getItem(GH_TOKEN_KEY) || "";
     unbusy(btn);
-    toast("Could not connect: " + err.message);
+    toast(err.message === "cancelled" ? "Connection cancelled" : "Could not connect: " + err.message);
   });
 }
 
-function disconnectSheets() {
-  if (!apiUrl) { toast("Not connected"); return; }
-  if (!confirm("Disconnect Google Sheets? Entries will then be saved on this device only.")) return;
-  apiUrl = "";
-  localStorage.removeItem(API_KEY);
+function disconnectGitHub() {
+  if (!connected()) { toast("Not connected"); return; }
+  if (!confirm("Disconnect GitHub? Entries will then be saved on this device only.")) return;
+  ghRepo = ""; ghToken = "";
+  localStorage.removeItem(GH_REPO_KEY);
+  localStorage.removeItem(GH_TOKEN_KEY);
   updateStatus();
   toast("Disconnected");
 }
 
-function openSheet() {
-  var u = localStorage.getItem(SHEET_URL_KEY);
-  if (u) window.open(u, "_blank");
-  else toast("Connect Google Sheets first");
+function openDataRepo() {
+  if (ghRepo) window.open("https://github.com/" + ghRepo, "_blank");
+  else toast("Connect GitHub first");
 }
 
 function backupNow(btn) {
-  if (!apiUrl) { toast("Connect Google Sheets first"); return; }
+  if (!connected()) { toast("Connect GitHub first"); return; }
   busy(btn, "Backing up…");
-  apiGet("backup").then(function (res) {
-    unbusy(btn);
-    toast(res && res.ok ? res.message : "Backup failed: " + (res && res.error));
-  }).catch(function (err) { unbusy(btn); toast("Backup failed: " + err.message); });
-}
-
-function enableAutoBackup(btn) {
-  if (!apiUrl) { toast("Connect Google Sheets first"); return; }
-  busy(btn, "Setting up…");
-  apiGet("enableAutoBackup").then(function (res) {
-    unbusy(btn);
-    toast(res && res.ok ? res.message : "Failed: " + (res && res.error));
-  }).catch(function (err) { unbusy(btn); toast("Failed: " + err.message); });
+  putFile("backups/manual-" + todayStr() + "-" + Date.now().toString(36) + ".json",
+    JSON.stringify(db, null, 2), "Manual backup")
+    .then(function (r) {
+      unbusy(btn);
+      toast(r.ok ? "Backup saved to GitHub ✓" : "Backup failed: " + ghError(r));
+    }).catch(function (err) { unbusy(btn); toast("Backup failed: " + err.message); });
 }
 
 function updateStatus(override) {
   var full, short, cls;
   if (override) {
     full = override; short = "Sync pending"; cls = "warn";
-  } else if (!apiUrl) {
-    full = "Not connected — entries are saved on this phone/computer only. Connect Google Sheets below so both partners see the same data.";
+  } else if (!connected()) {
+    full = "Not connected — entries are saved on this phone/computer only. Connect the GitHub data repository below so both partners see the same data.";
     short = "On device"; cls = "";
   } else if (queue.length) {
     full = "⏳ " + queue.length + " entr" + (queue.length === 1 ? "y" : "ies") +
-      " waiting to sync to the Google Sheet — will upload automatically.";
+      " waiting to sync to GitHub — will upload automatically.";
     short = queue.length + " to sync"; cls = "warn";
   } else {
-    full = "✓ Connected — everything is synced to the Google Sheet.";
+    full = "✓ Connected — everything is synced to GitHub (" + ghRepo + "). Every save keeps its full version history.";
     short = "Synced"; cls = "ok";
   }
   document.getElementById("sync-status").textContent = full;
@@ -990,7 +1123,7 @@ function addSale() {
     document.getElementById(id).value = "";
   });
   renderAll();
-  toast(apiUrl ? "Sale saved — syncing to Google Sheets…" : "Sale saved on this device ✓");
+  toast(connected() ? "Sale saved — syncing to GitHub…" : "Sale saved on this device ✓");
   enqueue("addSale", s);
 }
 
@@ -1040,7 +1173,7 @@ function addExpense() {
   document.getElementById("e-amount").value = "";
   document.getElementById("e-notes").value = "";
   renderAll();
-  toast(apiUrl ? "Expense saved — syncing to Google Sheets…" : "Expense saved on this device ✓");
+  toast(connected() ? "Expense saved — syncing to GitHub…" : "Expense saved on this device ✓");
   enqueue("addExpense", e);
 }
 
@@ -1246,7 +1379,7 @@ function importBackup(input) {
       if (!Array.isArray(d.sales) || !Array.isArray(d.expenses)) throw new Error("bad file");
     } catch (e) { toast("Invalid backup file"); return; }
     var warn = "Restore backup with " + d.sales.length + " sales and " + d.expenses.length + " expenses? This REPLACES current data";
-    warn += apiUrl ? " in the Google Sheet too (a safety copy of the sheet is made first)." : " on this device.";
+    warn += connected() ? " on GitHub too (older versions remain in the history)." : " on this device.";
     if (!confirm(warn)) return;
     db = { sales: d.sales, expenses: d.expenses };
     saveLocal();
@@ -1280,7 +1413,7 @@ function exportCSV(kind) {
 
 function clearAll() {
   var warn = "Delete ALL sales and expense data";
-  warn += apiUrl ? " from this device AND the Google Sheet? A safety backup copy of the sheet is made in Drive first." : " from this device? This cannot be undone.";
+  warn += connected() ? " from this device AND GitHub? (Older versions remain in GitHub history and backups.)" : " from this device? This cannot be undone.";
   if (!confirm(warn)) return;
   if (!confirm("Are you really sure? Download a backup first if you need the data.")) return;
   db = { sales: [], expenses: [] };
@@ -1307,12 +1440,14 @@ document.getElementById("s-date").value = todayStr();
 document.getElementById("e-date").value = todayStr();
 document.getElementById("r-day").value = todayStr();
 document.getElementById("r-month").value = todayStr().slice(0, 7);
-if (apiUrl) document.getElementById("api-url").value = apiUrl;
+if (ghRepo) document.getElementById("gh-repo").value = ghRepo;
+if (ghToken) document.getElementById("gh-token").value = ghToken;
+if (sheetMirrorUrl) document.getElementById("sheet-url").value = sheetMirrorUrl;
 renderAll();
 updateStatus();
 syncNow(false);
 /* keep multiple devices fresh and retry pending uploads */
-setInterval(function () { if (apiUrl && !syncing) syncNow(false); }, 120000);
+setInterval(function () { if (connected() && !syncing) syncNow(false); }, 120000);
 var resizeT;
 window.addEventListener("resize", function () {
   clearTimeout(resizeT);
