@@ -248,12 +248,15 @@
   #login-overlay .login-box { width: 100%; max-width: 360px; text-align: center; }
 
   /* ---------- roles ---------- */
-  body[data-role="viewer"] .form-card,
-  body[data-role="viewer"] .del,
-  body[data-role="viewer"] .mgr-only,
+  body[data-role="partner"] .form-card,
+  body[data-role="partner"] .del,
+  body[data-role="partner"] .mgr-only,
   body[data-role="entry"] .del,
   body[data-role="entry"] .mgr-only,
-  body[data-role="entry"] .viewer-tools { display: none !important; }
+  body[data-role="entry"] .viewer-tools,
+  body[data-role="manager"] .admin-only,
+  body[data-role="partner"] .admin-only,
+  body[data-role="entry"] .admin-only { display: none !important; }
   body[data-role="entry"] nav button[data-tab="dashboard"],
   body[data-role="entry"] nav button[data-tab="reports"] { display: none !important; }
 
@@ -284,7 +287,7 @@
     <h1>MS Balaji Stone Crusher</h1>
     <p>Mahesh K &amp; Sayed · Partners</p>
   </div>
-  <span class="pill" id="hdr-pill"><span class="dot"></span><span id="hdr-status">On device</span></span>
+  <span class="pill" id="hdr-pill"><span class="dot"></span><span id="hdr-status">Logged out</span></span>
   <button class="icon-btn" id="theme-btn" onclick="toggleTheme()" title="Light / dark theme" aria-label="Toggle theme">
     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="4.2"/><path d="M12 2.5v2.4M12 19.1v2.4M2.5 12h2.4M19.1 12h2.4M5 5l1.7 1.7M17.3 17.3 19 19M19 5l-1.7 1.7M6.7 17.3 5 19"/></svg>
   </button>
@@ -304,8 +307,8 @@
     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M5 20V10M12 20V4M19 20v-8"/></svg>
     Reports</button>
   <button data-tab="data" onclick="showTab('data')">
-    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M17.5 18.5a4 4 0 0 0 .6-7.95A5.5 5.5 0 0 0 7.4 8.9 4.6 4.6 0 0 0 8 18.06"/><path d="M12 12.5v6M9.5 15l2.5-2.5L14.5 15"/></svg>
-    Backup</button>
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7h9M17 7h3M4 17h3M11 17h9"/><circle cx="15" cy="7" r="2"/><circle cx="9" cy="17" r="2"/></svg>
+    Settings</button>
 </nav>
 
 <main>
@@ -429,86 +432,64 @@
     </div>
   </section>
 
-  <!-- ============ BACKUP / DATA ============ -->
+  <!-- ============ SETTINGS ============ -->
   <section id="tab-data" class="tab">
     <div class="card">
-      <h2>GitHub data connection</h2>
-      <div class="status-line" id="sync-status">Not connected — entries are saved on this phone/computer only</div>
-      <div class="field">
-        <label>Data repository (private) — owner/name</label>
-        <input type="text" id="gh-repo" placeholder="kcbminerals/ms-balaji-data">
-      </div>
-      <div class="field">
-        <label>GitHub access token (fine-grained, Contents read &amp; write on that repository only)</label>
-        <input type="password" id="gh-token" placeholder="github_pat_…">
-      </div>
-      <div class="field">
-        <label>Role for this device</label>
-        <select id="gh-role">
-          <option value="manager">Manager — full access</option>
-          <option value="viewer">Partner — view only</option>
-          <option value="entry">Data entry — add entries only</option>
-        </select>
-      </div>
+      <h2>My account</h2>
+      <p style="margin-bottom:10px"><b id="acct-name"></b></p>
+      <div class="status-line" id="sync-status">Not logged in</div>
       <div class="btn-row">
-        <button class="btn" onclick="connectGitHub(this)">Connect</button>
         <button class="btn secondary" onclick="syncNow(true)">Sync now</button>
-        <button class="btn secondary" onclick="openDataRepo()">View data on GitHub</button>
-        <button class="btn secondary" onclick="disconnectGitHub()">Log out</button>
+        <button class="btn secondary" onclick="changeMyPassword()">Change my password</button>
+        <button class="btn secondary" onclick="logout()">Log out</button>
       </div>
-      <p class="sub" style="margin-top:10px">
-        Advanced — for the admin's own device. Everyone else gets a simple login link
-        from "User logins" below; access keys stay on each device only.
-      </p>
     </div>
-    <div class="card mgr-only">
-      <h2>User logins <span class="sub">— admin</span></h2>
+
+    <div class="card admin-only">
+      <h2>Users &amp; roles <span class="sub">— admin only</span></h2>
       <p class="sub" style="margin-bottom:12px">
-        Create a simple login for each person: name, role, password — then tap Share.
-        They open the link and type the password. Nothing to copy anywhere.
+        <b>Manager</b> — full access to everything · <b>Partner</b> — can view all details, cannot edit ·
+        <b>User</b> — can only enter new sales/expenses.
       </p>
+      <div id="u-list" style="margin-bottom:14px"></div>
+      <h3 style="font-size:.74rem;color:var(--muted);text-transform:uppercase;letter-spacing:.06em;margin-bottom:8px">Add a person</h3>
       <div class="grid2">
-        <div class="field"><label>Person's name</label><input type="text" id="u-name" placeholder="e.g. Sayed"></div>
+        <div class="field"><label>Name</label><input type="text" id="u-name" placeholder="e.g. Sayed"></div>
+        <div class="field"><label>Username</label><input type="text" id="u-username" placeholder="e.g. sayed" autocapitalize="none"></div>
+        <div class="field"><label>Password</label><input type="text" id="u-pass" placeholder="minimum 6 characters"></div>
         <div class="field"><label>Role</label>
           <select id="u-role">
-            <option value="viewer">Partner — view only</option>
-            <option value="entry">Data entry — add entries only</option>
+            <option value="partner">Partner — view only</option>
+            <option value="entry">User — add entries only</option>
             <option value="manager">Manager — full access</option>
+            <option value="admin">Admin — full access + users</option>
           </select>
         </div>
       </div>
-      <div class="field"><label>Token for this person (optional)</label><input type="password" id="u-token" placeholder="Leave empty to use this device's key"></div>
-      <p class="sub" style="margin-bottom:10px">
-        Empty is fine for a family business — the person shares this device's key and the
-        app controls what they see. For strict view-only that GitHub itself enforces,
-        paste a read-only token made for them.
-      </p>
-      <div class="field"><label>Set their password</label><input type="text" id="u-pass" placeholder="minimum 6 characters"></div>
-      <button class="btn" onclick="createLoginLink(this)">Create login link</button>
+      <button class="btn" onclick="createUser(this)">Create login</button>
       <div class="btn-row" id="u-share-row" style="display:none; margin-top:10px">
-        <a class="btn" id="u-wa" target="_blank" rel="noopener">Share on WhatsApp</a>
-        <button class="btn secondary" onclick="shareLoginLink()">Share…</button>
-      </div>
-      <div class="field" style="margin-top:10px">
-        <input type="text" id="u-link" readonly style="display:none" onclick="this.select()">
+        <a class="btn" id="u-wa" target="_blank" rel="noopener">Send on WhatsApp</a>
+        <button class="btn secondary" onclick="shareLogin()">Share…</button>
       </div>
     </div>
+
     <div class="card mgr-only">
-      <h2>Automatic backups</h2>
+      <h2>Backups</h2>
       <p class="sub" style="margin-bottom:12px">
-        Every save is a version on GitHub — the complete history is kept forever, so any
-        older state can be recovered. On top of that, a dated snapshot file is written to
-        the data repository's <b>backups</b> folder once a day automatically.
+        The data lives in your Postgres database. A snapshot is also stored inside it
+        automatically once a day (and before any restore or delete) — the latest 90 are kept.
       </p>
-      <div class="btn-row">
+      <div class="btn-row" style="margin-bottom:12px">
         <button class="btn" onclick="backupNow(this)">Backup now</button>
       </div>
+      <div id="b-list"></div>
     </div>
+
     <div class="card mgr-only">
       <h2>Google Sheet copy <span class="sub">— optional</span></h2>
       <p class="sub" style="margin-bottom:12px">
         Also keeps a live copy of all data in a Google Sheet, easy to view and print.
-        GitHub remains the main store. Needs a small one-time bridge pasted into the
+        Postgres remains the main store. Needs a small one-time bridge pasted into the
         sheet (<b>sheets-mirror/Code.gs</b> — steps in the README), because Google only
         lets a web page write into a Sheet through such a bridge.
       </p>
@@ -521,6 +502,7 @@
         <button class="btn secondary" onclick="clearSheetMirror()">Turn off</button>
       </div>
     </div>
+
     <div class="card viewer-tools">
       <h2>Download / restore</h2>
       <div class="btn-row">
@@ -531,10 +513,11 @@
         <button class="btn secondary" onclick="exportCSV('expenses')">Expenses CSV</button>
       </div>
     </div>
+
     <div class="card mgr-only">
       <h2>Danger zone</h2>
       <p class="sub" style="margin-bottom:12px">
-        Older versions always remain in the GitHub history and backups folder, so data can be recovered.
+        A safety snapshot is stored in the database first, so a mistaken delete can be recovered from Backups.
       </p>
       <button class="btn danger" onclick="clearAll()">Delete all data</button>
     </div>
@@ -545,10 +528,12 @@
 <div id="login-overlay">
   <div class="card login-box">
     <div class="monogram" style="margin:0 auto 12px">MB</div>
-    <h2 style="margin-bottom:4px">MS Balaji Stone Crusher</h2>
-    <p class="sub" style="margin-bottom:14px">Enter the password you were given to log in</p>
-    <div class="field"><input type="password" id="login-pass" placeholder="Password" style="text-align:center"></div>
-    <button class="btn block" id="login-btn" onclick="doLogin(this)">Log in</button>
+    <h2 id="auth-title" style="margin-bottom:4px">MS Balaji Stone Crusher</h2>
+    <p class="sub" id="auth-sub" style="margin-bottom:14px">Log in to continue</p>
+    <div class="field" id="auth-name-field" style="display:none"><input type="text" id="auth-name" placeholder="Your name" autocomplete="name"></div>
+    <div class="field"><input type="text" id="auth-user" placeholder="Username" autocapitalize="none" autocomplete="username"></div>
+    <div class="field"><input type="password" id="auth-pass" placeholder="Password" autocomplete="current-password"></div>
+    <button class="btn block" id="auth-btn" onclick="doAuth(this)">Log in</button>
   </div>
 </div>
 
@@ -558,26 +543,25 @@
 <script>
 "use strict";
 
-var STORE_KEY = "msbsc_data_v1";
-var QUEUE_KEY = "msbsc_queue_v1";
-var GH_REPO_KEY = "msbsc_gh_repo";
-var GH_TOKEN_KEY = "msbsc_gh_token";
-var SNAP_KEY = "msbsc_last_snapshot";
+var STORE_KEY = "msbsc_data_v2";
+var QUEUE_KEY = "msbsc_queue_v2";
+var TOKEN_KEY = "msbsc_token";
+var ME_KEY = "msbsc_me";
+var OWNER_KEY = "msbsc_cache_owner";
 var SHEET_MIRROR_KEY = "msbsc_sheet_mirror";
-var DATA_PATH = "data/db.json";
 var THEME_KEY = "msbsc_theme";
 var PARTNERS = ["Mahesh K", "Sayed"];
+var ROLE_LABEL = { admin: "Admin", manager: "Manager", partner: "Partner", entry: "User" };
 
 var db = loadJSON(STORE_KEY) || { sales: [], expenses: [] };
 var queue = loadJSON(QUEUE_KEY) || [];
-var ghRepo = localStorage.getItem(GH_REPO_KEY) || "";
-var ghToken = localStorage.getItem(GH_TOKEN_KEY) || "";
-function connected() { return !!(ghRepo && ghToken); }
+var token = localStorage.getItem(TOKEN_KEY) || "";
+var me = loadJSON(ME_KEY);
+function connected() { return !!token; }
+function isMgr() { return !!me && (me.role === "manager" || me.role === "admin"); }
 var sheetMirrorUrl = localStorage.getItem(SHEET_MIRROR_KEY) || "";
-var ROLE_KEY = "msbsc_role";
-var role = localStorage.getItem(ROLE_KEY) || "manager";
-var USER_KEY = "msbsc_user";
 var syncing = false;
+var offline = false;
 
 /* ---------- theme ---------- */
 
@@ -608,62 +592,32 @@ function loadJSON(k) {
 function saveLocal() { try { localStorage.setItem(STORE_KEY, JSON.stringify(db)); } catch (e) {} }
 function saveQueue() { try { localStorage.setItem(QUEUE_KEY, JSON.stringify(queue)); } catch (e) {} }
 
-/* ---------- GitHub sync ---------- */
+/* ---------- server API (Postgres behind /api) ---------- */
 
-var dataSha = null;   /* sha of data/db.json at last fetch */
-
-function ghReq(method, path, body) {
-  return fetch("https://api.github.com/" + path, {
-    method: method,
-    headers: {
-      "Authorization": "Bearer " + ghToken,
-      "Accept": "application/vnd.github+json"
-    },
+function api(method, path, body) {
+  var headers = { "Content-Type": "application/json" };
+  if (token) headers["Authorization"] = "Bearer " + token;
+  return fetch(path, {
+    method: method, headers: headers,
     body: body ? JSON.stringify(body) : undefined
   }).then(function (r) {
-    return r.text().then(function (t) {
-      var j = null;
-      try { j = t ? JSON.parse(t) : null; } catch (e) {}
-      return { status: r.status, ok: r.ok, body: j };
+    return r.json().catch(function () { return {}; }).then(function (j) {
+      return { status: r.status, ok: r.ok && j.ok !== false, data: j };
     });
   });
 }
 
-function b64encode(str) {
-  var bytes = new TextEncoder().encode(str);
-  var bin = "";
-  for (var i = 0; i < bytes.length; i++) bin += String.fromCharCode(bytes[i]);
-  return btoa(bin);
-}
-
-function b64decode(b64) {
-  var bin = atob(String(b64).replace(/\s/g, ""));
-  var bytes = new Uint8Array(bin.length);
-  for (var i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
-  return new TextDecoder().decode(bytes);
-}
-
-function ghError(r) {
-  if (r.status === 401) return "token not accepted — check the access token";
-  if (r.status === 403) return "no permission — the token needs Contents read & write";
-  if (r.status === 404) return "repository not found — check the name and token access";
-  return "GitHub error " + r.status + ((r.body && r.body.message) ? " (" + r.body.message + ")" : "");
-}
-
-function fetchRemote() {
-  return ghReq("GET", "repos/" + ghRepo + "/contents/" + DATA_PATH).then(function (r) {
-    if (r.status === 404) { dataSha = null; return { sales: [], expenses: [] }; }
-    if (!r.ok) throw new Error(ghError(r));
-    dataSha = r.body.sha;
-    var d = JSON.parse(b64decode(r.body.content));
-    return { sales: d.sales || [], expenses: d.expenses || [] };
-  });
-}
-
-function putFile(path, contentStr, message, sha) {
-  var body = { message: message, content: b64encode(contentStr) };
-  if (sha) body.sha = sha;
-  return ghReq("PUT", "repos/" + ghRepo + "/contents/" + path, body);
+function sendOp(op) {
+  var d = op.data;
+  switch (op.action) {
+    case "addSale": return api("POST", "/api/sales", d);
+    case "addExpense": return api("POST", "/api/expenses", d);
+    case "editSale": return api("PATCH", "/api/sales", d);
+    case "delete": return api("DELETE", "/api/" + (d.kind === "sale" ? "sales" : "expenses") + "?id=" + encodeURIComponent(d.id));
+    case "restore": return api("POST", "/api/restore", d);
+    case "clear": return api("POST", "/api/restore", { sales: [], expenses: [] });
+  }
+  return Promise.resolve({ status: 400, ok: false, data: { error: "unknown action" } });
 }
 
 function enqueue(action, data) {
@@ -674,7 +628,7 @@ function enqueue(action, data) {
   syncNow(false);
 }
 
-/* apply pending local changes on top of fetched data */
+/* apply not-yet-uploaded local changes on top of data fetched from the server */
 function applyOps(base) {
   var out = { sales: base.sales.slice(), expenses: base.expenses.slice() };
   queue.forEach(function (op) {
@@ -700,58 +654,68 @@ function applyOps(base) {
 }
 
 async function syncNow(manual) {
-  if (!connected()) { if (manual) toast("GitHub is not connected yet"); return; }
+  if (!connected()) return;
   if (syncing) return;
   syncing = true;
-  var errored = false, wrote = false;
+  var wrote = false, failed = false;
   try {
-    var merged, attempts = 0;
-    while (true) {
-      var remote = await fetchRemote();
-      var pending = queue.length;
-      merged = applyOps(remote);
-      if (pending === 0 && dataSha !== null) break;   /* nothing to write */
-      var res = await putFile(DATA_PATH, JSON.stringify(merged, null, 2),
-        "Update sales & expense data", dataSha);
-      if (res.ok) {
-        queue.splice(0, pending);
-        saveQueue();
-        wrote = true;
-        break;
-      }
-      /* another device saved in between — refetch and merge again */
-      if ((res.status === 409 || res.status === 422) && attempts < 3) { attempts++; continue; }
-      throw new Error(ghError(res));
+    while (queue.length) {
+      var res = await sendOp(queue[0]);
+      if (res.status === 401) { sessionExpired(); return; }
+      if (res.status >= 500) throw new Error(res.data.error || "server error");
+      if (!res.ok) toast("Not saved: " + (res.data.error || "rejected by the server"));
+      else wrote = true;
+      queue.shift();
+      saveQueue();
     }
-    db = applyOps(merged);
+    var got = await api("GET", "/api/data");
+    if (got.status === 401) { sessionExpired(); return; }
+    if (!got.ok) throw new Error(got.data.error || "server error");
+    db = applyOps({ sales: got.data.sales || [], expenses: got.data.expenses || [] });
+    if (got.data.user) {
+      me = got.data.user;
+      try { localStorage.setItem(ME_KEY, JSON.stringify(me)); } catch (e) {}
+    }
+    offline = false;
     saveLocal();
     renderAll();
-    snapshotIfDue();
+    applyRole();
     if (wrote) mirrorToSheet();
-    if (manual) toast("Synced with GitHub ✓");
+    if (manual) toast("Synced ✓");
   } catch (err) {
-    errored = true;
-    updateStatus("⚠ Could not reach GitHub — entries are safe on this device and will sync automatically");
-    if (manual) toast("Sync failed: " + err.message);
+    failed = true;
+    offline = true;
+    if (manual) toast("Can't reach the server — entries are safe on this device and will upload automatically");
   } finally {
     syncing = false;
-    if (!errored) updateStatus();
+    updateStatus();
+    if (queue.length && !failed && connected()) setTimeout(function () { syncNow(false); }, 300);
   }
 }
 
-/* one dated snapshot per day into backups/ (first device to sync writes it) */
-function snapshotIfDue() {
-  if (role !== "manager") return;
-  var today = todayStr();
-  if (localStorage.getItem(SNAP_KEY) === today) return;
-  localStorage.setItem(SNAP_KEY, today);
-  putFile("backups/" + today + ".json", JSON.stringify(db, null, 2), "Daily backup " + today)
-    .catch(function () {});
+function updateStatus() {
+  var full, short, cls;
+  if (!connected()) {
+    full = "Not logged in"; short = "Logged out"; cls = "";
+  } else if (offline) {
+    full = "⚠ Can't reach the server right now — entries are safe on this device" +
+      (queue.length ? " (" + queue.length + " waiting)" : "") + " and will upload automatically.";
+    short = queue.length ? queue.length + " to sync" : "Offline"; cls = "warn";
+  } else if (queue.length) {
+    full = "⏳ " + queue.length + " entr" + (queue.length === 1 ? "y" : "ies") + " uploading to the database…";
+    short = queue.length + " to sync"; cls = "warn";
+  } else {
+    full = "✓ Everything is saved in the Postgres database.";
+    short = "Synced"; cls = "ok";
+  }
+  document.getElementById("sync-status").textContent = full;
+  document.getElementById("hdr-status").textContent = short;
+  document.getElementById("hdr-pill").className = "pill " + cls;
 }
 
 /* optional live copy of all data into a Google Sheet (best-effort) */
 function mirrorToSheet() {
-  if (!sheetMirrorUrl || role !== "manager") return;
+  if (!sheetMirrorUrl || !isMgr()) return;
   fetch(sheetMirrorUrl, {
     method: "POST",
     headers: { "Content-Type": "text/plain;charset=utf-8" },
@@ -787,106 +751,6 @@ function clearSheetMirror() {
   localStorage.removeItem(SHEET_MIRROR_KEY);
   document.getElementById("sheet-url").value = "";
   toast("Google Sheet copy turned off");
-}
-
-function connectGitHub(btn) {
-  var repo = document.getElementById("gh-repo").value.trim()
-    .replace(/^https:\/\/github\.com\//, "").replace(/\/+$/, "");
-  var token = document.getElementById("gh-token").value.trim();
-  if (!/^[\w.-]+\/[\w.-]+$/.test(repo)) { toast("Enter the data repository as owner/name"); return; }
-  if (!token) { toast("Paste the GitHub access token"); return; }
-  busy(btn, "Connecting…");
-  ghRepo = repo; ghToken = token;
-  ghReq("GET", "repos/" + repo).then(function (r) {
-    if (!r.ok) throw new Error(ghError(r));
-    if (r.body && r.body.private === false &&
-        !confirm("Warning: this repository is PUBLIC — anyone could see the business data. A private repository is strongly recommended. Connect anyway?")) {
-      throw new Error("cancelled");
-    }
-    return fetchRemote();
-  }).then(function (remote) {
-    localStorage.setItem(GH_REPO_KEY, repo);
-    localStorage.setItem(GH_TOKEN_KEY, token);
-    role = document.getElementById("gh-role").value;
-    localStorage.setItem(ROLE_KEY, role);
-    /* upload entries on this device that GitHub doesn't have yet */
-    var rIds = {};
-    remote.sales.concat(remote.expenses).forEach(function (x) { rIds[x.id] = 1; });
-    var newSales = db.sales.filter(function (s) { return !rIds[s.id]; });
-    var newExps = db.expenses.filter(function (e) { return !rIds[e.id]; });
-    var extra = newSales.length + newExps.length;
-    if (extra > 0 && confirm("This device has " + extra + " entr" + (extra === 1 ? "y" : "ies") +
-        " not yet on GitHub. Upload them now?")) {
-      newSales.forEach(function (s) { queue.push({ action: "addSale", data: s }); });
-      newExps.forEach(function (e) { queue.push({ action: "addExpense", data: e }); });
-      saveQueue();
-    }
-    db = applyOps(remote);
-    saveLocal();
-    renderAll();
-    unbusy(btn);
-    updateStatus();
-    applyRole();
-    toast("Connected to GitHub ✓");
-    syncNow(false);
-  }).catch(function (err) {
-    ghRepo = localStorage.getItem(GH_REPO_KEY) || "";
-    ghToken = localStorage.getItem(GH_TOKEN_KEY) || "";
-    unbusy(btn);
-    toast(err.message === "cancelled" ? "Connection cancelled" : "Could not connect: " + err.message);
-  });
-}
-
-function disconnectGitHub() {
-  if (!connected()) { toast("Not connected"); return; }
-  if (!confirm("Log out? Entries will then be saved on this device only.")) return;
-  ghRepo = ""; ghToken = "";
-  localStorage.removeItem(GH_REPO_KEY);
-  localStorage.removeItem(GH_TOKEN_KEY);
-  role = "manager";
-  localStorage.removeItem(ROLE_KEY);
-  localStorage.removeItem(USER_KEY);
-  updateStatus();
-  applyRole();
-  toast("Logged out");
-}
-
-function openDataRepo() {
-  if (ghRepo) window.open("https://github.com/" + ghRepo, "_blank");
-  else toast("Connect GitHub first");
-}
-
-function backupNow(btn) {
-  if (!connected()) { toast("Connect GitHub first"); return; }
-  busy(btn, "Backing up…");
-  putFile("backups/manual-" + todayStr() + "-" + Date.now().toString(36) + ".json",
-    JSON.stringify(db, null, 2), "Manual backup")
-    .then(function (r) {
-      unbusy(btn);
-      toast(r.ok ? "Backup saved to GitHub ✓" : "Backup failed: " + ghError(r));
-    }).catch(function (err) { unbusy(btn); toast("Backup failed: " + err.message); });
-}
-
-function updateStatus(override) {
-  var full, short, cls;
-  if (override) {
-    full = override; short = "Sync pending"; cls = "warn";
-  } else if (!connected()) {
-    full = "Not connected — entries are saved on this phone/computer only. Connect the GitHub data repository below so both partners see the same data.";
-    short = "On device"; cls = "";
-  } else if (queue.length) {
-    full = "⏳ " + queue.length + " entr" + (queue.length === 1 ? "y" : "ies") +
-      " waiting to sync to GitHub — will upload automatically.";
-    short = queue.length + " to sync"; cls = "warn";
-  } else {
-    var un = localStorage.getItem(USER_KEY) || "";
-    full = "✓ " + (un ? "Logged in as " + un + " — " : "Connected — ") +
-      "everything is synced to GitHub (" + ghRepo + "). Every save keeps its full version history.";
-    short = "Synced"; cls = "ok";
-  }
-  document.getElementById("sync-status").textContent = full;
-  document.getElementById("hdr-status").textContent = short;
-  document.getElementById("hdr-pill").className = "pill " + cls;
 }
 
 /* ---------- ui helpers ---------- */
@@ -980,6 +844,7 @@ function showTab(name) {
   /* charts measure their container, so re-render when their tab becomes visible */
   if (name === "dashboard") renderDashboard();
   if (name === "reports") renderMonthly();
+  if (name === "data") refreshSettings();
   window.scrollTo({ top: 0 });
 }
 
@@ -1219,7 +1084,7 @@ function addSale() {
     document.getElementById(id).value = "";
   });
   renderAll();
-  toast(connected() ? "Sale saved — syncing to GitHub…" : "Sale saved on this device ✓");
+  toast("Sale saved ✓");
   enqueue("addSale", s);
 }
 
@@ -1269,7 +1134,7 @@ function addExpense() {
   document.getElementById("e-amount").value = "";
   document.getElementById("e-notes").value = "";
   renderAll();
-  toast(connected() ? "Expense saved — syncing to GitHub…" : "Expense saved on this device ✓");
+  toast("Expense saved ✓");
   enqueue("addExpense", e);
 }
 
@@ -1447,131 +1312,222 @@ function renderMonthly() {
   renderDailyLineChart("chart-daily", ym);
 }
 
-/* ---------- simple user login (encrypted login links) ---------- */
+/* ---------- login ---------- */
 
-var pendingLoginBlob = "";
+var authMode = "login";
+
+function showAuth(mode) {
+  authMode = mode;
+  var setup = mode === "setup";
+  document.getElementById("login-overlay").style.display = "flex";
+  document.getElementById("auth-title").textContent = setup ? "Welcome — set up your app" : "MS Balaji Stone Crusher";
+  document.getElementById("auth-sub").textContent = setup
+    ? "Create the admin login. You will add the partners and staff afterwards."
+    : "Log in to continue";
+  document.getElementById("auth-name-field").style.display = setup ? "block" : "none";
+  document.getElementById("auth-btn").textContent = setup ? "Create admin account" : "Log in";
+  document.getElementById("auth-pass").autocomplete = setup ? "new-password" : "current-password";
+}
+
+function checkSetup() {
+  fetch("/api/setup").then(function (r) { return r.json(); })
+    .then(function (j) { showAuth(j && j.needsSetup ? "setup" : "login"); })
+    .catch(function () { showAuth("login"); });
+}
+
+async function doAuth(btn) {
+  var username = document.getElementById("auth-user").value.trim();
+  var password = document.getElementById("auth-pass").value;
+  var name = document.getElementById("auth-name").value.trim();
+  if (authMode === "setup" && !name) { toast("Enter your name"); return; }
+  if (!username || !password) { toast("Enter username and password"); return; }
+  var original = btn.textContent;
+  btn.disabled = true;
+  btn.textContent = authMode === "setup" ? "Creating…" : "Logging in…";
+  try {
+    token = "";
+    var res = authMode === "setup"
+      ? await api("POST", "/api/setup", { name: name, username: username, password: password })
+      : await api("POST", "/api/login", { username: username, password: password });
+    if (!res.ok) { toast(res.data.error || "Could not log in"); }
+    else { startSession(res.data.token, res.data.user); }
+  } catch (e) {
+    toast("Can't reach the server — check your internet and try again");
+  }
+  btn.disabled = false;
+  btn.textContent = original;
+}
+
+function startSession(t, user) {
+  var owner = localStorage.getItem(OWNER_KEY);
+  if (owner !== String(user.id)) {          /* different person on this device: drop the old cache */
+    db = { sales: [], expenses: [] }; queue = [];
+    saveLocal(); saveQueue();
+  }
+  localStorage.setItem(OWNER_KEY, String(user.id));
+  token = t; me = user;
+  localStorage.setItem(TOKEN_KEY, t);
+  localStorage.setItem(ME_KEY, JSON.stringify(user));
+  document.getElementById("login-overlay").style.display = "none";
+  document.getElementById("auth-pass").value = "";
+  offline = false;
+  renderAll();
+  applyRole();
+  updateStatus();
+  showTab(user.role === "entry" ? "sales" : "dashboard");
+  toast("Welcome, " + user.name);
+  syncNow(false);
+}
+
+function clearSession() {
+  token = ""; me = null;
+  localStorage.removeItem(TOKEN_KEY);
+  localStorage.removeItem(ME_KEY);
+  applyRole();
+  updateStatus();
+}
+
+function sessionExpired() {      /* keeps cached data + unsent entries for the same person's next login */
+  clearSession();
+  showAuth("login");
+  toast("Please log in again");
+}
+
+function logout() {
+  if (queue.length && !confirm(queue.length + " entries have not reached the database yet and will be lost if you log out. Log out anyway?")) return;
+  clearSession();
+  db = { sales: [], expenses: [] }; queue = [];
+  saveLocal(); saveQueue();
+  localStorage.removeItem(OWNER_KEY);
+  renderAll();
+  showAuth("login");
+}
+
+function changeMyPassword() {
+  var oldP = prompt("Your current password:");
+  if (oldP === null) return;
+  var newP = prompt("New password (minimum 6 characters):");
+  if (newP === null) return;
+  api("POST", "/api/password", { oldPassword: oldP, newPassword: newP }).then(function (res) {
+    toast(res.ok ? "Password changed ✓" : (res.data.error || "Could not change the password"));
+  }).catch(function () { toast("Can't reach the server"); });
+}
+
+/* ---------- users (admin) ---------- */
+
 var lastLoginMsg = "";
 
-function b64url(bytes) {
-  var bin = "";
-  for (var i = 0; i < bytes.length; i++) bin += String.fromCharCode(bytes[i]);
-  return btoa(bin).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
+function loadUsers() {
+  if (!me || me.role !== "admin") return;
+  api("GET", "/api/users").then(function (res) {
+    var el = document.getElementById("u-list");
+    if (!res.ok) { el.innerHTML = "<p class='sub'>" + esc(res.data.error || "Could not load users") + "</p>"; return; }
+    el.innerHTML = res.data.users.map(function (u) {
+      var self = me && u.id === me.id;
+      return "<div class='totline' style='align-items:center;flex-wrap:wrap'>" +
+        "<span><b>" + esc(u.name) + "</b> <span class='sub'>@" + esc(u.username) + "</span> " +
+        "<span class='badge'>" + esc(ROLE_LABEL[u.role] || u.role) + "</span>" +
+        (u.active ? "" : " <span class='badge company'>Disabled</span>") + "</span>" +
+        "<span class='btn-row'>" +
+        "<button class='btn secondary' style='padding:5px 10px;font-size:.74rem' onclick='resetUserPw(" + u.id + ")'>Reset password</button>" +
+        (self ? "" :
+          "<button class='btn secondary' style='padding:5px 10px;font-size:.74rem' onclick='toggleUser(" + u.id + "," + (u.active ? "false" : "true") + ")'>" + (u.active ? "Disable" : "Enable") + "</button>" +
+          "<button class='btn secondary' style='padding:5px 10px;font-size:.74rem;color:var(--bad)' onclick='removeUser(" + u.id + ")'>Remove</button>") +
+        "</span></div>";
+    }).join("") || "<p class='sub'>No users yet.</p>";
+  }).catch(function () {});
 }
 
-function b64urlDecode(s) {
-  s = s.replace(/-/g, "+").replace(/_/g, "/");
-  while (s.length % 4) s += "=";
-  var bin = atob(s);
-  var bytes = new Uint8Array(bin.length);
-  for (var i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
-  return bytes;
-}
-
-function deriveKey(pass, salt) {
-  return crypto.subtle.importKey("raw", new TextEncoder().encode(pass), "PBKDF2", false, ["deriveKey"])
-    .then(function (mat) {
-      return crypto.subtle.deriveKey(
-        { name: "PBKDF2", salt: salt, iterations: 600000, hash: "SHA-256" },
-        mat, { name: "AES-GCM", length: 256 }, false, ["encrypt", "decrypt"]);
-    });
-}
-
-async function encryptLogin(obj, pass) {
-  var salt = crypto.getRandomValues(new Uint8Array(16));
-  var iv = crypto.getRandomValues(new Uint8Array(12));
-  var key = await deriveKey(pass, salt);
-  var ct = new Uint8Array(await crypto.subtle.encrypt(
-    { name: "AES-GCM", iv: iv }, key, new TextEncoder().encode(JSON.stringify(obj))));
-  var all = new Uint8Array(28 + ct.length);
-  all.set(salt); all.set(iv, 16); all.set(ct, 28);
-  return b64url(all);
-}
-
-async function decryptLogin(blob, pass) {
-  var all = b64urlDecode(blob);
-  var key = await deriveKey(pass, all.slice(0, 16));
-  var pt = await crypto.subtle.decrypt({ name: "AES-GCM", iv: all.slice(16, 28) }, key, all.slice(28));
-  return JSON.parse(new TextDecoder().decode(pt));
-}
-
-async function createLoginLink(btn) {
-  var name = document.getElementById("u-name").value.trim();
-  var r = document.getElementById("u-role").value;
-  var repo = (document.getElementById("gh-repo").value.trim() || ghRepo)
-    .replace(/^https:\/\/github\.com\//, "").replace(/\/+$/, "");
-  var token = document.getElementById("u-token").value.trim();
-  var pass = document.getElementById("u-pass").value;
-  if (!name) { toast("Enter the person's name"); return; }
-  if (!/^[\w.-]+\/[\w.-]+$/.test(repo)) { toast("Fill the data repository field first (owner/name)"); return; }
-  if (!token) {
-    if (!connected()) { toast("Connect this device first, or paste a token for them"); return; }
-    token = ghToken;
-  }
-  if (pass.length < 6) { toast("Password must be at least 6 characters"); return; }
+function createUser(btn) {
+  var body = {
+    name: document.getElementById("u-name").value.trim(),
+    username: document.getElementById("u-username").value.trim(),
+    password: document.getElementById("u-pass").value,
+    role: document.getElementById("u-role").value
+  };
+  if (!body.name || !body.username || !body.password) { toast("Fill in name, username and password"); return; }
   busy(btn, "Creating…");
-  try {
-    var blob = await encryptLogin({ n: name, r: r, repo: repo, t: token }, pass);
-    var link = location.origin + location.pathname + "#login=" + blob;
-    var out = document.getElementById("u-link");
-    out.style.display = "block";
-    out.value = link;
-    lastLoginMsg = "MS Balaji Stone Crusher — app login for " + name +
-      ". Open this link and enter your password:\n" + link;
+  api("POST", "/api/users", body).then(function (res) {
+    unbusy(btn);
+    if (!res.ok) { toast(res.data.error || "Could not create the login"); return; }
+    lastLoginMsg = "MS Balaji Stone Crusher app\nOpen: " + location.origin +
+      "\nUsername: " + body.username + "\nPassword: " + body.password +
+      "\n(Please change your password after logging in: Settings → Change my password)";
     document.getElementById("u-wa").href = "https://wa.me/?text=" + encodeURIComponent(lastLoginMsg);
     document.getElementById("u-share-row").style.display = "flex";
-    try { await navigator.clipboard.writeText(link); } catch (e) {}
-    toast("Login ready for " + name + " — tap Share on WhatsApp");
-    document.getElementById("u-token").value = "";
-    document.getElementById("u-pass").value = "";
-  } catch (e) {
-    toast("Could not create link: " + e.message);
-  }
-  unbusy(btn);
+    ["u-name", "u-username", "u-pass"].forEach(function (id) { document.getElementById(id).value = ""; });
+    toast("Login created for " + body.name + " — tap Send on WhatsApp");
+    loadUsers();
+  }).catch(function () { unbusy(btn); toast("Can't reach the server"); });
 }
 
-function shareLoginLink() {
-  if (!lastLoginMsg) { toast("Create a login link first"); return; }
-  if (navigator.share) {
-    navigator.share({ title: "MS Balaji Stone Crusher", text: lastLoginMsg }).catch(function () {});
-  } else {
-    var out = document.getElementById("u-link");
-    out.select();
-    toast("Sharing not available here — the link is selected, long-press to share");
-  }
+function shareLogin() {
+  if (!lastLoginMsg) { toast("Create a login first"); return; }
+  if (navigator.share) navigator.share({ title: "MS Balaji Stone Crusher", text: lastLoginMsg }).catch(function () {});
+  else toast("Sharing isn't available here — use the WhatsApp button");
 }
 
-function checkLoginHash() {
-  var m = location.hash.match(/^#login=([A-Za-z0-9_-]+)$/);
-  if (!m) return;
-  pendingLoginBlob = m[1];
-  document.getElementById("login-overlay").style.display = "flex";
-  setTimeout(function () { document.getElementById("login-pass").focus(); }, 50);
+function resetUserPw(id) {
+  var p = prompt("New password for this person (minimum 6 characters):");
+  if (p === null) return;
+  api("PATCH", "/api/users", { id: id, password: p }).then(function (res) {
+    toast(res.ok ? "Password changed — tell them the new password" : (res.data.error || "Failed"));
+  });
 }
 
-async function doLogin(btn) {
-  var pass = document.getElementById("login-pass").value;
-  if (!pass) { toast("Enter the password"); return; }
-  busy(btn, "Checking…");
-  try {
-    var p = await decryptLogin(pendingLoginBlob, pass);
-    ghRepo = p.repo; ghToken = p.t; role = p.r || "manager";
-    localStorage.setItem(GH_REPO_KEY, ghRepo);
-    localStorage.setItem(GH_TOKEN_KEY, ghToken);
-    localStorage.setItem(ROLE_KEY, role);
-    localStorage.setItem(USER_KEY, p.n || "");
-    history.replaceState(null, "", location.pathname + location.search);
-    pendingLoginBlob = "";
-    document.getElementById("login-overlay").style.display = "none";
-    document.getElementById("login-pass").value = "";
-    document.getElementById("gh-repo").value = ghRepo;
-    updateStatus();
-    applyRole();
-    toast("Welcome, " + (p.n || "user") + " ✓");
-    syncNow(false);
-  } catch (e) {
-    toast("Wrong password — try again");
-  }
-  unbusy(btn);
+function toggleUser(id, active) {
+  api("PATCH", "/api/users", { id: id, active: active }).then(function (res) {
+    toast(res.ok ? (active ? "Login enabled" : "Login disabled — they are logged out") : (res.data.error || "Failed"));
+    loadUsers();
+  });
+}
+
+function removeUser(id) {
+  if (!confirm("Remove this login permanently? Their past entries stay in the records.")) return;
+  api("DELETE", "/api/users?id=" + id).then(function (res) {
+    toast(res.ok ? "Login removed" : (res.data.error || "Failed"));
+    loadUsers();
+  });
+}
+
+/* ---------- backups (stored inside the database) ---------- */
+
+function loadBackups() {
+  if (!isMgr()) return;
+  api("GET", "/api/backup").then(function (res) {
+    var el = document.getElementById("b-list");
+    if (!res.ok) { el.innerHTML = ""; return; }
+    var rows = res.data.backups;
+    if (!rows.length) { el.innerHTML = "<p class='sub'>No backups yet — one is taken automatically each day.</p>"; return; }
+    el.innerHTML = rows.slice(0, 10).map(function (b) {
+      return "<div class='totline' style='align-items:center'><span>" + esc(b.created) + " UTC <span class='sub'>· " +
+        esc(b.kind) + " · " + b.sales_count + " sales, " + b.exp_count + " expenses</span></span>" +
+        "<button class='btn secondary' style='padding:5px 10px;font-size:.74rem' onclick='downloadBackup(" + b.id + ",\"" +
+        esc(b.created).replace(/[: ]/g, "-") + "\")'>Download</button></div>";
+    }).join("");
+  }).catch(function () {});
+}
+
+function backupNow(btn) {
+  busy(btn, "Backing up…");
+  api("POST", "/api/backup").then(function (res) {
+    unbusy(btn);
+    toast(res.ok ? "Backup stored in the database ✓ (" + res.data.sales + " sales, " + res.data.expenses + " expenses)"
+                 : "Backup failed: " + (res.data.error || "error"));
+    loadBackups();
+  }).catch(function () { unbusy(btn); toast("Can't reach the server"); });
+}
+
+function downloadBackup(id, label) {
+  api("GET", "/api/backup?id=" + id).then(function (res) {
+    if (!res.ok) { toast(res.data.error || "Failed"); return; }
+    download("ms-balaji-backup-" + label + ".json", JSON.stringify(res.data.snapshot, null, 2), "application/json");
+  });
+}
+
+function refreshSettings() {
+  loadUsers();
+  loadBackups();
 }
 
 /* ---------- customers ---------- */
@@ -1666,10 +1622,10 @@ function markPaid(id) {
 /* ---------- roles ---------- */
 
 function applyRole() {
-  var r = connected() ? role : "manager";
+  var r = me ? me.role : "none";
   document.body.setAttribute("data-role", r);
-  var sel = document.getElementById("gh-role");
-  if (sel) sel.value = role;
+  var nm = document.getElementById("acct-name");
+  if (nm) nm.textContent = me ? me.name + " · " + (ROLE_LABEL[r] || r) : "";
   if (r === "entry") {
     var active = document.querySelector(".tab.active");
     if (active && (active.id === "tab-dashboard" || active.id === "tab-reports")) showTab("sales");
@@ -1704,7 +1660,7 @@ function importBackup(input) {
       if (!Array.isArray(d.sales) || !Array.isArray(d.expenses)) throw new Error("bad file");
     } catch (e) { toast("Invalid backup file"); return; }
     var warn = "Restore backup with " + d.sales.length + " sales and " + d.expenses.length + " expenses? This REPLACES current data";
-    warn += connected() ? " on GitHub too (older versions remain in the history)." : " on this device.";
+    warn += " in the database (a safety snapshot is stored first).";
     if (!confirm(warn)) return;
     db = { sales: d.sales, expenses: d.expenses };
     saveLocal();
@@ -1737,9 +1693,7 @@ function exportCSV(kind) {
 }
 
 function clearAll() {
-  var warn = "Delete ALL sales and expense data";
-  warn += connected() ? " from this device AND GitHub? (Older versions remain in GitHub history and backups.)" : " from this device? This cannot be undone.";
-  if (!confirm(warn)) return;
+  if (!confirm("Delete ALL sales and expense data from the database? A safety snapshot is stored first, so it can be recovered from Backups.")) return;
   if (!confirm("Are you really sure? Download a backup first if you need the data.")) return;
   db = { sales: [], expenses: [] };
   saveLocal();
@@ -1765,16 +1719,19 @@ document.getElementById("s-date").value = todayStr();
 document.getElementById("e-date").value = todayStr();
 document.getElementById("r-day").value = todayStr();
 document.getElementById("r-month").value = todayStr().slice(0, 7);
-if (ghRepo) document.getElementById("gh-repo").value = ghRepo;
-if (ghToken) document.getElementById("gh-token").value = ghToken;
 if (sheetMirrorUrl) document.getElementById("sheet-url").value = sheetMirrorUrl;
 renderAll();
-updateStatus();
 applyRole();
-checkLoginHash();
-syncNow(false);
-document.getElementById("login-pass").addEventListener("keydown", function (e) {
-  if (e.key === "Enter") doLogin(document.getElementById("login-btn"));
+updateStatus();
+if (connected()) {
+  syncNow(false);
+} else {
+  checkSetup();
+}
+["auth-user", "auth-pass", "auth-name"].forEach(function (id) {
+  document.getElementById(id).addEventListener("keydown", function (e) {
+    if (e.key === "Enter") doAuth(document.getElementById("auth-btn"));
+  });
 });
 /* keep multiple devices fresh and retry pending uploads */
 setInterval(function () { if (connected() && !syncing) syncNow(false); }, 120000);

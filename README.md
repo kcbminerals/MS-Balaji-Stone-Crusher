@@ -1,137 +1,135 @@
 # MS Balaji Stone Crusher — Sales & Expenditure App
 
-A polished business app for the stone crusher partnership of **Mahesh K** and **Sayed**.
-The app is a single static page; **GitHub itself stores the data** (every save is a
-version-controlled commit in a private repository), with automatic daily backups and an
-optional live copy in a Google Sheet.
+A business app for the stone crusher partnership of **Mahesh K** and **Sayed**.
+A single web page, a small API (Vercel), and a **Postgres database** that stores everything.
 
 ## Features
 
 - **Dashboard** — today's and this month's sales, expenses, profit, each partner's 50%
-  share, month-vs-month change indicators, and a 6-month sales vs expenses chart
+  share, month-vs-month change, and a 6-month sales vs expenses chart
 - **Sales entry** — material, quantity, rate (amount auto-calculates), customer/lorry,
   payment mode (Cash / UPI / Bank / Credit)
 - **Expenditure entry** — category, amount, and **which partner paid**
-  (Mahesh K / Sayed / Company Account)
-- **Reports** — daily report; monthly report with profit, 50:50 profit split, a
-  day-by-day chart, partner spending settlement suggestion, sales by material and
-  expenses by category; **Print / save PDF** buttons
-- **Customer report** — every customer's total business, entry-by-entry statement, and
-  **credit (pending) tracking** with one-tap "Mark paid" and a total-outstanding figure
-- **User roles** — Manager (full access), Partner (view everything, edit nothing —
-  enforced by GitHub via a read-only token), Data entry (entry screens only)
-- **Light & dark themes**, phone-app style navigation
-- **Works offline** — entries save on the device instantly and sync automatically
+- **Reports** — daily and monthly (profit, 50:50 split, day-by-day chart, partner
+  settlement, sales by material, expenses by category) with Print / save PDF
+- **Customer report** — each customer's statement and **credit (pending) tracking**
+  with "Mark paid"
+- **Real logins** — username + password, roles enforced **on the server**:
 
-## Where the data lives
+  | Role | Can do |
+  |---|---|
+  | **Admin** | Everything, plus creates and manages everyone's logins |
+  | **Manager** | Full access to all data — entries, edit, delete, reports, backups |
+  | **Partner** | View all details and reports — cannot add, edit or delete |
+  | **User** | Only enter new sales/expenses (sees just their own recent entries) |
 
-| Copy | Where | How |
-|---|---|---|
-| Main store | Private GitHub repository (`data/db.json`) | Every save is a commit — full history kept forever |
-| Daily backup | `backups/` folder in the data repository | Dated snapshot written automatically once a day |
-| Manual backup | "Backup now" button + JSON / CSV downloads | Backup tab in the app |
-| Google Sheet copy *(optional)* | Your Google Sheet ("Sales" / "Expenses" tabs) | Live mirror after every save |
-| Device copy | The phone/computer's browser storage | Instant saves + offline viewing |
+- **Backups** — a snapshot is stored inside the database every day (and before any
+  restore/delete); download any of them as JSON. Plus CSV exports.
+- **Optional Google Sheet copy** of all data (see the end)
+- **Works offline** — entries are kept on the phone and upload when internet returns
+- Light & dark themes, phone-app navigation
+
+## How it fits together
+
+```
+ phone / computer  ──►  index.html (the app)
+                         │  login + entries
+                         ▼
+                  api/*.js  (Vercel serverless functions: passwords, roles, validation)
+                         │
+                         ▼
+                     Postgres  (sales · expenses · users · backups)
+```
+
+Nobody ever talks to the database directly — only the API does, and it checks the
+person's role on every request.
 
 ---
 
-## Setup
+## Setup (once, about 10 minutes)
 
-### Step 1 — Put the app online (choose either, once)
+### 1. Put the app on Vercel
 
-**Option A — GitHub Pages (free):** open this repository on github.com →
-**Settings → Pages → Source → GitHub Actions**. The included workflow then publishes the
-app at **https://kcbminerals.github.io/MS-Balaji-Stone-Crusher/** on every update
-(if needed, re-run "Deploy app to GitHub Pages" from the Actions tab once).
+1. Go to [vercel.com/new](https://vercel.com/new) and sign in with GitHub.
+2. **Import** the repository **MS-Balaji-Stone-Crusher** → **Deploy**
+   (no settings to change). The first deploy will not work yet — that is expected,
+   the database comes next.
 
-**Option B — Vercel (free):** go to [vercel.com/new](https://vercel.com/new), sign in
-with GitHub, and **Import** this repository. No configuration needed — Vercel gives you
-a link like `ms-balaji-stone-crusher.vercel.app` and republishes automatically on every
-update.
+### 2. Add the Postgres database
 
-On a phone, open the link in Chrome → menu → **Add to Home screen** so it opens like a
-normal app. The app page itself contains **no business data**.
+1. In your Vercel project open the **Storage** tab → **Create Database** →
+   choose **Neon (Postgres)** → accept the free plan → **Connect to the project**.
+2. This automatically adds the `DATABASE_URL` setting to the project. The app creates
+   its own tables the first time it runs — nothing to set up by hand.
 
-### Step 2 — Create the private data repository (once, ~2 minutes)
+(Any other Postgres works too — Supabase, Railway, your own server: just set
+`DATABASE_URL` to its connection string.)
 
-1. Go to [github.com/new](https://github.com/new).
-2. Name: **ms-balaji-data** · Visibility: **Private** · tick "Add a README file" → Create.
+### 3. Add the login secret
 
-Your business data will live only in this private repository — nobody but you can see it.
+1. Project → **Settings → Environment Variables** → add:
+   - **Name:** `AUTH_SECRET`
+   - **Value:** a long random text of 32+ characters (mash the keyboard, or use a
+     password generator). Keep it private and **don't change it later** — changing it
+     logs everyone out.
+2. **Deployments** tab → the latest deployment → **⋯ → Redeploy**.
 
-### Step 3 — Create an access token (once, ~3 minutes)
+### 4. Create your admin login
 
-1. On github.com: your profile photo → **Settings → Developer settings →
-   Personal access tokens → Fine-grained tokens → Generate new token**.
-2. Name: `ms-balaji-app` · Expiration: choose **Custom** and set it far in the future
-   (or the maximum offered).
-3. **Repository access**: "Only select repositories" → choose **ms-balaji-data** only.
-4. **Permissions → Repository permissions → Contents → Read and write.**
-5. Generate, and **copy the token** (starts with `github_pat_`).
+Open your app link (like `ms-balaji-stone-crusher.vercel.app`). The very first screen
+says **"Welcome — set up your app"**: enter your name, a username and a password.
+That becomes the **admin**.
 
-### Step 4 — Connect your own (admin) device
+### 5. Add the partners and staff
 
-Open the app → **Backup** tab → enter `kcbminerals/ms-balaji-data`, paste your token,
-role **Manager** → **Connect**. Every entry now saves to GitHub with a daily snapshot
-backup. Everyone else gets a simple login link instead (next step).
+Log in → **Settings** tab → **Users & roles** → fill name, username, password, role →
+**Create login** → **Send on WhatsApp** (the message has the app link, username and
+password; they can change the password under Settings → Change my password).
 
-### Step 4b — Create simple logins for everyone else (~1 minute per person)
+Typical set: **Mahesh K** and **Sayed** as *Partner* (view only) or *Manager*,
+the site supervisor as *Manager*, clerks as *User*.
 
-Nobody else ever touches a token — they get a **login link + password**:
+On a phone: open the link in Chrome → ⋮ menu → **Add to Home screen**.
 
-1. On your admin device: app → **Backup** tab → **User logins** card.
-2. Enter their name, choose their role, set a password for them. The token box can
-   stay **empty** — the app reuses your key. (For strict view-only that GitHub itself
-   enforces, create a read-only token for them per Step 3 and paste it here.)
-3. Tap **Create login link** → **Share on WhatsApp** — nothing to copy.
-4. Tell them the password separately. They open the link, type it once — logged in.
+You can reset a password, disable (instantly logs the person out) or remove any login
+at any time from the same screen.
 
-The link contains their access key **encrypted with their password** (AES-256); only
-the right password unlocks it. If a link + password ever leaks, just delete that
-person's token on GitHub — their login stops working immediately.
+---
 
-> Tokens are stored on each person's device only. If a phone is lost, delete that
-> person's token in GitHub settings and send a fresh login link.
+## Running it on your own computer
 
-### Step 5 — Google Sheet copy (optional, ~5 minutes)
+```bash
+npm install
+DATABASE_URL=postgres://user:pass@localhost:5432/dbname AUTH_SECRET=some-long-random-text npm run dev
+# open http://localhost:3000
+```
 
-If you also want all data mirrored live into a Google Sheet (nice for viewing and
-printing): a web page cannot write into a Google Sheet directly — Google requires a
-small bridge inside the sheet:
+Tests (need a Postgres you can freely write to — they reset these tables):
 
-1. Go to [sheets.new](https://sheets.new) and name the sheet **MS Balaji Stone Crusher**.
+```bash
+DATABASE_URL=... AUTH_SECRET=test-secret-test-secret npm test               # API, all roles
+DATABASE_URL=... AUTH_SECRET=test-secret-test-secret node test/browser.test.js   # full browser run
+```
+
+## Database tables
+
+`users` (logins, hashed passwords, roles) · `sales` · `expenses` · `backups`
+(JSON snapshots). Passwords are stored as salted scrypt hashes, never in plain text;
+login sessions are signed tokens that last 30 days and are re-checked against the
+`users` table on every request.
+
+## Optional: Google Sheet copy
+
+To also mirror all data into a Google Sheet for viewing/printing (a web page cannot write
+into a Sheet directly, so a small bridge is needed):
+
+1. [sheets.new](https://sheets.new) → name it **MS Balaji Stone Crusher**.
 2. **Extensions → Apps Script** → replace the starter code with
    [`sheets-mirror/Code.gs`](sheets-mirror/Code.gs) → save.
-3. **Deploy → New deployment** → gear → **Web app** → Execute as: *Me* · Who has access:
-   ***Anyone*** → Deploy → authorize → copy the URL (ends with `/exec`).
-4. In the app: **Backup** tab → "Google Sheet copy" → paste the URL → **Save & test**.
+3. **Deploy → New deployment** → gear → **Web app** → Execute as *Me* · access
+   ***Anyone*** → Deploy → authorize → copy the URL ending in `/exec`.
+4. App → Settings → **Google Sheet copy** → paste the URL → **Save & test**
+   (manager/admin devices only).
 
-After every save the sheet's "Sales" and "Expenses" tabs are rewritten to match the app.
-Keep the bridge URL private. GitHub remains the main store — if the sheet is ever edited
-by hand, the next save overwrites it.
-
----
-
-## User IDs & roles (admin control)
-
-The **admin** is whoever owns the GitHub account — only they can create or revoke
-access. To give someone access, create a fine-grained token for them (Part 3 above)
-and choose their role when connecting the app on their device:
-
-| Role | Token to create for them | What they can do |
-|---|---|---|
-| **Manager** | Contents: **Read and write** | Everything — entries, reports, backups, delete, mark credit paid |
-| **Partner — view only** | Contents: **Read-only** | See dashboard, records, all reports; cannot add, edit or delete — GitHub itself rejects any change from a read-only token |
-| **Data entry** | Contents: **Read and write** | Only the Sales and Expenses entry screens |
-
-Give each person access with a **login link** (Step 4b above): name + role + their
-token + a password → send the link. They open it and type the password — that's their
-whole login.
-
-To remove someone's access at any time: GitHub → Settings → Developer settings →
-Fine-grained tokens → delete their token. Their app stops syncing immediately.
-
-> Honest note: with an empty token box, everyone shares the admin's key and ALL
-> restrictions are app-screen only — simplest, fine when you trust everyone. Paste a
-> per-person **read-only** token to make view-only enforced by GitHub itself, and use
-> per-person tokens when you want to cut off one person without affecting others.
+After each save the sheet's "Sales" and "Expenses" tabs are rewritten to match.
+Postgres stays the main store; keep the bridge URL private.
