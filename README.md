@@ -7,13 +7,21 @@ A single web page, a small API (Vercel), and a **Postgres database** that stores
 
 - **Dashboard** — today's and this month's sales, expenses, profit, each partner's 50%
   share, month-vs-month change, and a 6-month sales vs expenses chart
+- **Fast entry** — the form remembers your last material, unit, rate and payment mode;
+  picking a material fills in its last rate; recent customers are one-tap chips;
+  "Today / Yesterday" date buttons; Enter key saves; the cursor jumps back to Quantity
 - **Sales entry** — material, quantity, rate (amount auto-calculates), customer/lorry,
   payment mode (Cash / UPI / Bank / Credit)
 - **Expenditure entry** — category, amount, and **which partner paid**
 - **Reports** — daily and monthly (profit, 50:50 split, day-by-day chart, partner
   settlement, sales by material, expenses by category) with Print / save PDF
+- **Fix mistakes** — managers can **edit** any sale or expense (✎), not just delete it
+- **Search** — find entries by customer, material, category, person or date, with the
+  matching total
 - **Customer report** — each customer's statement and **credit (pending) tracking**
-  with "Mark paid"
+  with "Mark paid"; a **Credit pending** card on Home shows who owes how much
+- **Share on WhatsApp** — one tap sends the daily report, monthly report (with partner
+  shares) or a customer's statement as a ready-to-send message
 - **Real logins** — username + password, roles enforced **on the server**:
 
   | Role | Can do |
@@ -26,7 +34,10 @@ A single web page, a small API (Vercel), and a **Postgres database** that stores
 - **Backups** — a snapshot is stored inside the database every day (and before any
   restore/delete); download any of them as JSON. Plus CSV exports.
 - **Optional Google Sheet copy** of all data (see the end)
-- **Works offline** — entries are kept on the phone and upload when internet returns
+- **Installable app** — add it to the home screen; it opens like a normal app, **even with
+  no internet**, with long-press shortcuts for *Add sale*, *Add expense* and *Reports*
+- **Works offline** — entries are kept on the phone and upload when internet returns;
+  the app also refreshes by itself whenever you come back to it (or tap the status pill)
 - Light & dark themes, phone-app navigation
 
 ## How it fits together
@@ -89,7 +100,9 @@ password; they can change the password under Settings → Change my password).
 Typical set: **Mahesh K** and **Sayed** as *Partner* (view only) or *Manager*,
 the site supervisor as *Manager*, clerks as *User*.
 
-On a phone: open the link in Chrome → ⋮ menu → **Add to Home screen**.
+**Install on each phone:** Android/Chrome — open the link → Settings tab → **Install app**
+(or ⋮ menu → *Install app*). iPhone — open it in Safari → Share button → **Add to Home
+Screen**. After that it has its own icon, opens full-screen and works offline.
 
 You can reset a password, disable (instantly logs the person out) or remove any login
 at any time from the same screen.

@@ -24,6 +24,15 @@ function createServer() {
       });
       return;
     }
+    const TYPES = { '.js': 'text/javascript', '.png': 'image/png', '.webmanifest': 'application/manifest+json' };
+    const ext = path.extname(url.pathname);
+    if (/^\/(sw\.js|manifest\.webmanifest|[\w-]+\.png)$/.test(url.pathname) && TYPES[ext]) {
+      return fs.readFile(path.join(__dirname, url.pathname), (err, buf) => {
+        if (err) return res.status(404).end('not found');
+        res.setHeader('Content-Type', TYPES[ext]);
+        res.end(buf);
+      });
+    }
     fs.readFile(path.join(__dirname, 'index.html'), (err, buf) => {
       if (err) return res.status(500).end('index.html missing');
       res.setHeader('Content-Type', 'text/html; charset=utf-8');

@@ -5,6 +5,12 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
 <meta name="theme-color" content="#0d0d0d" media="(prefers-color-scheme: dark)">
 <meta name="theme-color" content="#f9f9f7" media="(prefers-color-scheme: light)">
+<link rel="manifest" href="/manifest.webmanifest">
+<link rel="icon" type="image/png" href="/icon-192.png">
+<link rel="apple-touch-icon" href="/apple-touch-icon.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="MS Balaji">
 <title>MS Balaji Stone Crusher</title>
 <style>
   :root {
@@ -239,6 +245,22 @@
 
   .status-line { font-size: .8rem; color: var(--ink-2); background: var(--accent-soft); border-radius: 10px; padding: 11px 12px; margin-bottom: 12px; }
 
+  /* ---------- convenience ---------- */
+  .chips { display: flex; gap: 6px; flex-wrap: wrap; margin-top: 6px; }
+  .chips:empty { display: none; }
+  .grid2 > * { min-width: 0; }
+  .chips.row { flex-wrap: nowrap; overflow-x: auto; -webkit-overflow-scrolling: touch; padding-bottom: 2px; }
+  .chips.row button { flex: none; white-space: nowrap; }
+  .chips button {
+    border: 1px solid var(--hairline); background: var(--surface); color: var(--ink-2);
+    border-radius: 999px; padding: 4px 11px; font-size: .72rem; font-weight: 600; cursor: pointer;
+    font-family: inherit;
+  }
+  .chips button:active { background: var(--accent-soft); }
+  .pill { cursor: pointer; }
+  .credit-card { cursor: pointer; }
+  body[data-role="partner"] .can-enter { display: none !important; }
+
   /* ---------- login ---------- */
   #login-overlay {
     position: fixed; inset: 0; z-index: 80; display: none;
@@ -287,7 +309,7 @@
     <h1>MS Balaji Stone Crusher</h1>
     <p>Mahesh K &amp; Sayed · Partners</p>
   </div>
-  <span class="pill" id="hdr-pill"><span class="dot"></span><span id="hdr-status">Logged out</span></span>
+  <span class="pill" id="hdr-pill" onclick="syncNow(true)" title="Tap to refresh"><span class="dot"></span><span id="hdr-status">Logged out</span></span>
   <button class="icon-btn" id="theme-btn" onclick="toggleTheme()" title="Light / dark theme" aria-label="Toggle theme">
     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="4.2"/><path d="M12 2.5v2.4M12 19.1v2.4M2.5 12h2.4M19.1 12h2.4M5 5l1.7 1.7M17.3 17.3 19 19M19 5l-1.7 1.7M6.7 17.3 5 19"/></svg>
   </button>
@@ -315,6 +337,10 @@
 
   <!-- ============ DASHBOARD ============ -->
   <section id="tab-dashboard" class="tab active">
+    <div class="btn-row can-enter" style="margin-bottom:14px">
+      <button class="btn" style="flex:1" onclick="quickAdd('sales')">+ Add sale</button>
+      <button class="btn secondary" style="flex:1" onclick="quickAdd('expenses')">+ Add expense</button>
+    </div>
     <div class="stat-row">
       <div class="stat"><div class="lbl">Today's sales</div><div class="val" id="d-today-sales">₹0</div><div class="delta" id="d-today-sales-d"></div></div>
       <div class="stat"><div class="lbl">Today's expenses</div><div class="val" id="d-today-exp">₹0</div><div class="delta" id="d-today-exp-d"></div></div>
@@ -322,6 +348,11 @@
       <div class="stat"><div class="lbl">Expenses this month</div><div class="val" id="d-month-exp">₹0</div><div class="delta" id="d-month-exp-d"></div></div>
       <div class="stat"><div class="lbl">Profit this month</div><div class="val" id="d-month-profit">₹0</div><div class="delta" id="d-month-profit-d"></div></div>
       <div class="stat"><div class="lbl">Each partner's share</div><div class="val" id="d-month-share">₹0</div><div class="delta">50 : 50 split</div></div>
+    </div>
+
+    <div class="card credit-card" onclick="goCredit()">
+      <h2>Credit pending <span class="sub">— tap to see who owes</span></h2>
+      <div id="d-credit"></div>
     </div>
 
     <div class="card">
@@ -344,11 +375,12 @@
   <!-- ============ SALES ============ -->
   <section id="tab-sales" class="tab">
     <div class="card form-card">
-      <h2>New sale</h2>
+      <h2 id="s-title">New sale</h2>
       <div class="grid2">
-        <div class="field"><label>Date</label><input type="date" id="s-date"></div>
+        <div class="field"><label>Date</label><input type="date" id="s-date">
+          <div class="chips"><button type="button" onclick="setDate('s-date',0)">Today</button><button type="button" onclick="setDate('s-date',-1)">Yesterday</button></div></div>
         <div class="field"><label>Material</label>
-          <select id="s-material">
+          <select id="s-material" onchange="onMaterialChange()">
             <option>M-Sand</option><option>P-Sand</option><option>6mm Jelly</option>
             <option>12mm Jelly</option><option>20mm Jelly</option><option>40mm Jelly</option>
             <option>GSB</option><option>Wet Mix</option><option>Dust</option>
@@ -357,32 +389,39 @@
         </div>
         <div class="field"><label>Quantity</label><input type="number" id="s-qty" min="0" step="0.01" placeholder="e.g. 20"></div>
         <div class="field"><label>Unit</label>
-          <select id="s-unit"><option>Tons</option><option>Loads</option><option>Units (Brass)</option><option>CFT</option></select>
+          <select id="s-unit" onchange="savePref('s-unit')"><option>Tons</option><option>Loads</option><option>Units (Brass)</option><option>CFT</option></select>
         </div>
         <div class="field"><label>Rate (₹ per unit)</label><input type="number" id="s-rate" min="0" step="0.01" placeholder="e.g. 550"></div>
         <div class="field"><label>Amount (₹)</label><input type="number" id="s-amount" min="0" step="0.01" placeholder="auto = qty × rate"></div>
-        <div class="field"><label>Customer / vehicle</label><input type="text" id="s-customer" placeholder="Name or lorry no."></div>
+        <div class="field"><label>Customer / vehicle</label><input type="text" id="s-customer" list="cust-list" placeholder="Name or lorry no." autocomplete="off">
+          <datalist id="cust-list"></datalist><div class="chips row" id="s-cust-chips"></div></div>
         <div class="field"><label>Payment</label>
-          <select id="s-payment"><option>Cash</option><option>UPI</option><option>Bank</option><option>Credit (pending)</option></select>
+          <select id="s-payment" onchange="savePref('s-payment')"><option>Cash</option><option>UPI</option><option>Bank</option><option>Credit (pending)</option></select>
         </div>
       </div>
       <div class="field"><label>Notes (optional)</label><input type="text" id="s-notes"></div>
-      <button class="btn block" onclick="addSale()">Save sale</button>
+      <div class="btn-row">
+        <button class="btn" id="s-save" style="flex:1" onclick="addSale()">Save sale</button>
+        <button class="btn secondary" id="s-cancel" style="display:none" onclick="cancelEdit('sale')">Cancel</button>
+      </div>
     </div>
     <div class="card">
       <h2>Sales records <span class="sub" id="s-count"></span></h2>
+      <div class="field"><input type="search" id="s-search" placeholder="Search customer, material, date…" autocomplete="off" oninput="listLimit.s=50;renderSales()"></div>
       <div class="scroll-x"><table id="s-table"></table></div>
+      <div id="s-more" style="margin-top:10px"></div>
     </div>
   </section>
 
   <!-- ============ EXPENSES ============ -->
   <section id="tab-expenses" class="tab">
     <div class="card form-card">
-      <h2>New expenditure</h2>
+      <h2 id="e-title">New expenditure</h2>
       <div class="grid2">
-        <div class="field"><label>Date</label><input type="date" id="e-date"></div>
+        <div class="field"><label>Date</label><input type="date" id="e-date">
+          <div class="chips"><button type="button" onclick="setDate('e-date',0)">Today</button><button type="button" onclick="setDate('e-date',-1)">Yesterday</button></div></div>
         <div class="field"><label>Category</label>
-          <select id="e-category">
+          <select id="e-category" onchange="savePref('e-category')">
             <option>Diesel / Fuel</option><option>Electricity</option><option>Machine Maintenance</option>
             <option>Spare Parts</option><option>Salary / Wages</option><option>Blasting</option>
             <option>Royalty / Permit</option><option>Raw Material</option><option>Transport</option>
@@ -391,15 +430,20 @@
         </div>
         <div class="field"><label>Amount (₹)</label><input type="number" id="e-amount" min="0" step="0.01" placeholder="e.g. 5000"></div>
         <div class="field"><label>Paid by</label>
-          <select id="e-paidby"><option>Mahesh K</option><option>Sayed</option><option>Company Account</option></select>
+          <select id="e-paidby" onchange="savePref('e-paidby')"><option>Mahesh K</option><option>Sayed</option><option>Company Account</option></select>
         </div>
       </div>
       <div class="field"><label>Description (optional)</label><input type="text" id="e-notes" placeholder="e.g. JCB service"></div>
-      <button class="btn block" onclick="addExpense()">Save expense</button>
+      <div class="btn-row">
+        <button class="btn" id="e-save" style="flex:1" onclick="addExpense()">Save expense</button>
+        <button class="btn secondary" id="e-cancel" style="display:none" onclick="cancelEdit('expense')">Cancel</button>
+      </div>
     </div>
     <div class="card">
       <h2>Expenditure records <span class="sub" id="e-count"></span></h2>
+      <div class="field"><input type="search" id="e-search" placeholder="Search category, person, date…" autocomplete="off" oninput="listLimit.e=50;renderExpenses()"></div>
       <div class="scroll-x"><table id="e-table"></table></div>
+      <div id="e-more" style="margin-top:10px"></div>
     </div>
   </section>
 
@@ -411,6 +455,7 @@
         <div class="field"><label>Select date</label><input type="date" id="r-day" onchange="renderDaily()"></div>
         <div class="field"><label>&nbsp;</label><button class="btn secondary block" onclick="window.print()">Print / save PDF</button></div>
       </div>
+      <div class="btn-row no-print" style="margin-bottom:6px"><button class="btn secondary" onclick="shareDaily()">Share on WhatsApp</button></div>
       <div id="r-daily-out"></div>
     </div>
     <div class="card">
@@ -419,6 +464,7 @@
         <div class="field"><label>Select month</label><input type="month" id="r-month" onchange="renderMonthly()"></div>
         <div class="field"><label>&nbsp;</label><button class="btn secondary block" onclick="window.print()">Print / save PDF</button></div>
       </div>
+      <div class="btn-row no-print" style="margin-bottom:6px"><button class="btn secondary" onclick="shareMonthly()">Share on WhatsApp</button></div>
       <div id="r-monthly-out"></div>
     </div>
     <div class="card">
@@ -427,6 +473,7 @@
         <div class="field"><label>Select customer</label><select id="c-select" onchange="renderCustomer()"></select></div>
         <div class="field"><label>&nbsp;</label><button class="btn secondary block" onclick="window.print()">Print / save PDF</button></div>
       </div>
+      <div class="btn-row no-print" style="margin-bottom:6px"><button class="btn secondary" onclick="shareCustomer()">Share on WhatsApp</button></div>
       <div id="c-summary"></div>
       <div id="c-detail"></div>
     </div>
@@ -443,6 +490,12 @@
         <button class="btn secondary" onclick="changeMyPassword()">Change my password</button>
         <button class="btn secondary" onclick="logout()">Log out</button>
       </div>
+    </div>
+
+    <div class="card" id="install-card" style="display:none">
+      <h2>Install on this phone</h2>
+      <p class="sub" id="install-text" style="margin-bottom:12px">Add the app to your home screen so it opens like a normal app, even with a weak signal.</p>
+      <button class="btn" id="install-btn" onclick="installApp()">Install app</button>
     </div>
 
     <div class="card admin-only">
@@ -562,6 +615,8 @@ function isMgr() { return !!me && (me.role === "manager" || me.role === "admin")
 var sheetMirrorUrl = localStorage.getItem(SHEET_MIRROR_KEY) || "";
 var syncing = false;
 var offline = false;
+var lastSyncAt = 0;
+var pendingGo = new URLSearchParams(location.search).get("go") || "";
 
 /* ---------- theme ---------- */
 
@@ -613,6 +668,8 @@ function sendOp(op) {
     case "addSale": return api("POST", "/api/sales", d);
     case "addExpense": return api("POST", "/api/expenses", d);
     case "editSale": return api("PATCH", "/api/sales", d);
+    case "updateSale": return api("PATCH", "/api/sales", d);
+    case "updateExpense": return api("PATCH", "/api/expenses", d);
     case "delete": return api("DELETE", "/api/" + (d.kind === "sale" ? "sales" : "expenses") + "?id=" + encodeURIComponent(d.id));
     case "restore": return api("POST", "/api/restore", d);
     case "clear": return api("POST", "/api/restore", { sales: [], expenses: [] });
@@ -647,6 +704,12 @@ function applyOps(base) {
         return s.id === op.data.id ? Object.assign({}, s, { payment: op.data.payment }) : s;
       });
     }
+    if (op.action === "updateSale") {
+      out.sales = out.sales.map(function (s) { return s.id === op.data.id ? op.data : s; });
+    }
+    if (op.action === "updateExpense") {
+      out.expenses = out.expenses.map(function (e) { return e.id === op.data.id ? op.data : e; });
+    }
     if (op.action === "restore") out = { sales: op.data.sales.slice(), expenses: op.data.expenses.slice() };
     if (op.action === "clear") out = { sales: [], expenses: [] };
   });
@@ -677,6 +740,7 @@ async function syncNow(manual) {
       try { localStorage.setItem(ME_KEY, JSON.stringify(me)); } catch (e) {}
     }
     offline = false;
+    lastSyncAt = Date.now();
     saveLocal();
     renderAll();
     applyRole();
@@ -1057,7 +1121,116 @@ function setDelta(id, cur, prev, upIsGood, vsLabel) {
   el.className = "delta " + (up ? (upIsGood ? "up-good" : "up-bad") : (upIsGood ? "down-bad" : "down-good"));
 }
 
+/* ---------- quick-entry helpers ---------- */
+
+var PREF_KEY = "msbsc_prefs";
+var PREF_FIELDS = ["s-material", "s-unit", "s-payment", "e-category", "e-paidby"];
+var prefs = loadJSON(PREF_KEY) || {};
+var editingSale = null, editingExp = null;
+var listLimit = { s: 50, e: 50 };
+
+function setSelect(id, value) {
+  var el = document.getElementById(id);
+  var found = false;
+  for (var i = 0; i < el.options.length; i++) if (el.options[i].value === value) found = true;
+  if (!found && value) { var o = document.createElement("option"); o.textContent = value; el.appendChild(o); }
+  el.value = value;
+}
+
+function loadPrefs() {            /* put back what this person used last time */
+  PREF_FIELDS.forEach(function (id) {
+    var el = document.getElementById(id);
+    if (!prefs[id] || !el) return;
+    for (var i = 0; i < el.options.length; i++) if (el.options[i].value === prefs[id]) el.value = prefs[id];
+  });
+}
+
+function savePref(id) {
+  prefs[id] = document.getElementById(id).value;
+  try { localStorage.setItem(PREF_KEY, JSON.stringify(prefs)); } catch (e) {}
+}
+
+function dateStr(offset) {
+  var d = new Date();
+  d.setDate(d.getDate() + offset);
+  return d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0") + "-" + String(d.getDate()).padStart(2, "0");
+}
+
+function setDate(id, offset) { document.getElementById(id).value = dateStr(offset); }
+
+function newestFirst(arr) {
+  return arr.map(function (x, i) { return [x, i]; })
+    .sort(function (a, b) { return b[0].date.localeCompare(a[0].date) || b[1] - a[1]; })
+    .map(function (p) { return p[0]; });
+}
+
+function matchQ(q, parts) { return !q || parts.join(" ").toLowerCase().indexOf(q) >= 0; }
+
+function lastSaleOf(material) {
+  var best = null;
+  db.sales.forEach(function (s) { if (s.material === material && s.rate > 0 && (!best || s.date >= best.date)) best = s; });
+  return best;
+}
+
+function recalcAmount() {
+  var q = parseFloat(document.getElementById("s-qty").value) || 0;
+  var r = parseFloat(document.getElementById("s-rate").value) || 0;
+  if (q > 0 && r > 0) document.getElementById("s-amount").value = Math.round(q * r * 100) / 100;
+}
+
+function onMaterialChange() {     /* fill in the rate/unit last used for this material */
+  savePref("s-material");
+  if (editingSale) return;
+  var last = lastSaleOf(document.getElementById("s-material").value);
+  if (last) {
+    document.getElementById("s-rate").value = last.rate;
+    if (last.unit) { setSelect("s-unit", last.unit); savePref("s-unit"); }
+    recalcAmount();
+  } else {
+    document.getElementById("s-rate").value = "";
+    document.getElementById("s-amount").value = "";
+  }
+}
+
+function uniqueCustomers() {      /* most recent first */
+  var seen = {}, out = [];
+  newestFirst(db.sales).forEach(function (s) {
+    var c = (s.customer || "").trim();
+    if (c && !seen[c]) { seen[c] = 1; out.push(c); }
+  });
+  return out;
+}
+
+function renderCustomerPicks() {
+  var list = uniqueCustomers();
+  document.getElementById("cust-list").innerHTML = list.map(function (c) { return "<option value=\"" + esc(c) + "\">"; }).join("");
+  document.getElementById("s-cust-chips").innerHTML = list.slice(0, 6).map(function (c) {
+    return "<button type='button' onclick='pickCustomer(this.textContent)'>" + esc(c) + "</button>";
+  }).join("");
+}
+
+function pickCustomer(name) {
+  document.getElementById("s-customer").value = name;
+  document.getElementById("s-qty").focus();
+}
+
+function quickAdd(tab) {
+  showTab(tab);
+  setTimeout(function () {
+    var el = document.getElementById(tab === "sales" ? "s-qty" : "e-amount");
+    if (el) el.focus();
+  }, 60);
+}
+
 /* ---------- sales ---------- */
+
+function resetSaleForm() {
+  editingSale = null;
+  document.getElementById("s-title").textContent = "New sale";
+  document.getElementById("s-save").textContent = "Save sale";
+  document.getElementById("s-cancel").style.display = "none";
+  ["s-qty", "s-amount", "s-customer", "s-notes"].forEach(function (id) { document.getElementById(id).value = ""; });
+}
 
 function addSale() {
   var date = document.getElementById("s-date").value;
@@ -1070,7 +1243,7 @@ function addSale() {
   if (amount <= 0) { toast("Enter amount, or quantity and rate"); return; }
 
   var s = {
-    id: uid(), date: date,
+    id: editingSale ? editingSale.id : uid(), date: date,
     material: document.getElementById("s-material").value,
     qty: qty, unit: document.getElementById("s-unit").value, rate: rate,
     amount: Math.round(amount * 100) / 100,
@@ -1078,19 +1251,52 @@ function addSale() {
     payment: document.getElementById("s-payment").value,
     notes: document.getElementById("s-notes").value.trim()
   };
+
+  if (editingSale) {
+    db.sales = db.sales.map(function (x) { return x.id === s.id ? s : x; });
+    saveLocal();
+    resetSaleForm();
+    setDate("s-date", 0);
+    loadPrefs();
+    renderAll();
+    toast("Sale updated ✓");
+    enqueue("updateSale", s);
+    return;
+  }
+
   db.sales.push(s);
   saveLocal();
-  ["s-qty", "s-rate", "s-amount", "s-customer", "s-notes"].forEach(function (id) {
-    document.getElementById(id).value = "";
-  });
+  /* keep date, material, unit, rate and payment — the next load usually looks the same */
+  ["s-qty", "s-amount", "s-customer", "s-notes"].forEach(function (id) { document.getElementById(id).value = ""; });
   renderAll();
   toast("Sale saved ✓");
   enqueue("addSale", s);
+  document.getElementById("s-qty").focus();
+}
+
+function editSale(id) {
+  var s = db.sales.filter(function (x) { return x.id === id; })[0];
+  if (!s) return;
+  editingSale = s;
+  document.getElementById("s-date").value = s.date;
+  setSelect("s-material", s.material);
+  document.getElementById("s-qty").value = s.qty || "";
+  setSelect("s-unit", s.unit || "Tons");
+  document.getElementById("s-rate").value = s.rate || "";
+  document.getElementById("s-amount").value = s.amount;
+  document.getElementById("s-customer").value = s.customer || "";
+  setSelect("s-payment", s.payment);
+  document.getElementById("s-notes").value = s.notes || "";
+  document.getElementById("s-title").textContent = "Edit sale";
+  document.getElementById("s-save").textContent = "Update sale";
+  document.getElementById("s-cancel").style.display = "";
+  window.scrollTo({ top: 0, behavior: "smooth" });
 }
 
 function deleteSale(id) {
   if (!confirm("Delete this sale entry?")) return;
   db.sales = db.sales.filter(function (s) { return s.id !== id; });
+  if (editingSale && editingSale.id === id) { resetSaleForm(); loadPrefs(); }
   saveLocal();
   renderAll();
   toast("Deleted");
@@ -1098,23 +1304,49 @@ function deleteSale(id) {
 }
 
 function renderSales() {
+  var q = (document.getElementById("s-search").value || "").trim().toLowerCase();
+  var all = newestFirst(db.sales);
+  var filtered = all.filter(function (s) { return matchQ(q, [s.customer, s.material, s.notes, s.payment, fmtDate(s.date), s.date]); });
+  var rows = filtered.slice(0, listLimit.s);
   var t = document.getElementById("s-table");
-  var rows = db.sales.slice().sort(function (a, b) { return b.date.localeCompare(a.date); }).slice(0, 100);
-  document.getElementById("s-count").textContent = "(" + db.sales.length + " total, showing latest " + rows.length + ")";
-  if (!rows.length) { t.innerHTML = '<tr><td class="empty">No sales entered yet</td></tr>'; return; }
+  document.getElementById("s-count").textContent = q
+    ? "(" + filtered.length + " of " + all.length + " match · total " + fmt(sum(filtered)) + ")"
+    : "(" + all.length + " total)";
+  renderCustomerPicks();
+  var more = document.getElementById("s-more");
+  more.innerHTML = filtered.length > rows.length
+    ? "<button class='btn secondary block' onclick='listLimit.s+=100;renderSales()'>Show more (" + (filtered.length - rows.length) + " older)</button>" : "";
+  if (!rows.length) { t.innerHTML = '<tr><td class="empty">' + (q ? "Nothing matches your search" : "No sales entered yet") + '</td></tr>'; return; }
   var h = "<tr><th>Date</th><th>Material</th><th>Qty</th><th class='num'>Amount</th><th>Customer</th><th>Pay</th><th></th></tr>";
   rows.forEach(function (s) {
+    var credit = s.payment === "Credit (pending)";
     h += "<tr><td>" + fmtDate(s.date) + "</td><td>" + esc(s.material) +
       (s.notes ? "<div class='sub'>" + esc(s.notes) + "</div>" : "") + "</td><td>" +
       (s.qty ? s.qty + " " + esc(s.unit) : "—") + "</td><td class='num'><b>" + fmt(s.amount) + "</b>" +
       (s.rate ? "<div class='sub'>@" + fmt(s.rate) + "</div>" : "") + "</td><td>" + esc(s.customer || "—") +
-      "</td><td><span class='sub'>" + esc(s.payment) + "</span></td>" +
-      "<td><button class='del' onclick=\"deleteSale('" + s.id + "')\">✕</button></td></tr>";
+      "</td><td>" + (credit ? "<span style='color:var(--bad);font-weight:600;font-size:.76rem'>Credit pending</span>" : "<span class='sub'>" + esc(s.payment) + "</span>") + "</td>" +
+      "<td style='white-space:nowrap'><button class='del mgr-only' title='Edit' onclick=\"editSale('" + s.id + "')\">✎</button>" +
+      "<button class='del' title='Delete' onclick=\"deleteSale('" + s.id + "')\">✕</button></td></tr>";
   });
   t.innerHTML = h;
 }
 
 /* ---------- expenses ---------- */
+
+function resetExpenseForm() {
+  editingExp = null;
+  document.getElementById("e-title").textContent = "New expenditure";
+  document.getElementById("e-save").textContent = "Save expense";
+  document.getElementById("e-cancel").style.display = "none";
+  document.getElementById("e-amount").value = "";
+  document.getElementById("e-notes").value = "";
+}
+
+function cancelEdit(kind) {
+  if (kind === "sale") { resetSaleForm(); setDate("s-date", 0); }
+  else { resetExpenseForm(); setDate("e-date", 0); }
+  loadPrefs();
+}
 
 function addExpense() {
   var date = document.getElementById("e-date").value;
@@ -1123,12 +1355,25 @@ function addExpense() {
   if (amount <= 0) { toast("Enter the expense amount"); return; }
 
   var e = {
-    id: uid(), date: date,
+    id: editingExp ? editingExp.id : uid(), date: date,
     category: document.getElementById("e-category").value,
     amount: Math.round(amount * 100) / 100,
     paidBy: document.getElementById("e-paidby").value,
     notes: document.getElementById("e-notes").value.trim()
   };
+
+  if (editingExp) {
+    db.expenses = db.expenses.map(function (x) { return x.id === e.id ? e : x; });
+    saveLocal();
+    resetExpenseForm();
+    setDate("e-date", 0);
+    loadPrefs();
+    renderAll();
+    toast("Expense updated ✓");
+    enqueue("updateExpense", e);
+    return;
+  }
+
   db.expenses.push(e);
   saveLocal();
   document.getElementById("e-amount").value = "";
@@ -1136,11 +1381,28 @@ function addExpense() {
   renderAll();
   toast("Expense saved ✓");
   enqueue("addExpense", e);
+  document.getElementById("e-amount").focus();
+}
+
+function editExpense(id) {
+  var e = db.expenses.filter(function (x) { return x.id === id; })[0];
+  if (!e) return;
+  editingExp = e;
+  document.getElementById("e-date").value = e.date;
+  setSelect("e-category", e.category);
+  document.getElementById("e-amount").value = e.amount;
+  setSelect("e-paidby", e.paidBy);
+  document.getElementById("e-notes").value = e.notes || "";
+  document.getElementById("e-title").textContent = "Edit expenditure";
+  document.getElementById("e-save").textContent = "Update expense";
+  document.getElementById("e-cancel").style.display = "";
+  window.scrollTo({ top: 0, behavior: "smooth" });
 }
 
 function deleteExpense(id) {
   if (!confirm("Delete this expense entry?")) return;
   db.expenses = db.expenses.filter(function (e) { return e.id !== id; });
+  if (editingExp && editingExp.id === id) { resetExpenseForm(); loadPrefs(); }
   saveLocal();
   renderAll();
   toast("Deleted");
@@ -1148,27 +1410,56 @@ function deleteExpense(id) {
 }
 
 function renderExpenses() {
+  var q = (document.getElementById("e-search").value || "").trim().toLowerCase();
+  var all = newestFirst(db.expenses);
+  var filtered = all.filter(function (e) { return matchQ(q, [e.category, e.paidBy, e.notes, fmtDate(e.date), e.date]); });
+  var rows = filtered.slice(0, listLimit.e);
   var t = document.getElementById("e-table");
-  var rows = db.expenses.slice().sort(function (a, b) { return b.date.localeCompare(a.date); }).slice(0, 100);
-  document.getElementById("e-count").textContent = "(" + db.expenses.length + " total, showing latest " + rows.length + ")";
-  if (!rows.length) { t.innerHTML = '<tr><td class="empty">No expenses entered yet</td></tr>'; return; }
+  document.getElementById("e-count").textContent = q
+    ? "(" + filtered.length + " of " + all.length + " match · total " + fmt(sum(filtered)) + ")"
+    : "(" + all.length + " total)";
+  var more = document.getElementById("e-more");
+  more.innerHTML = filtered.length > rows.length
+    ? "<button class='btn secondary block' onclick='listLimit.e+=100;renderExpenses()'>Show more (" + (filtered.length - rows.length) + " older)</button>" : "";
+  if (!rows.length) { t.innerHTML = '<tr><td class="empty">' + (q ? "Nothing matches your search" : "No expenses entered yet") + '</td></tr>'; return; }
   var h = "<tr><th>Date</th><th>Category</th><th class='num'>Amount</th><th>Paid by</th><th></th></tr>";
   rows.forEach(function (e) {
     h += "<tr><td>" + fmtDate(e.date) + "</td><td>" + esc(e.category) +
       (e.notes ? "<div class='sub'>" + esc(e.notes) + "</div>" : "") +
       "</td><td class='num'><b>" + fmt(e.amount) + "</b></td>" +
       "<td><span class='badge " + badgeClass(e.paidBy) + "'>" + esc(e.paidBy) + "</span></td>" +
-      "<td><button class='del' onclick=\"deleteExpense('" + e.id + "')\">✕</button></td></tr>";
+      "<td style='white-space:nowrap'><button class='del mgr-only' title='Edit' onclick=\"editExpense('" + e.id + "')\">✎</button>" +
+      "<button class='del' title='Delete' onclick=\"deleteExpense('" + e.id + "')\">✕</button></td></tr>";
   });
   t.innerHTML = h;
 }
 
 /* ---------- dashboard ---------- */
 
+function renderCreditCard() {
+  var el = document.getElementById("d-credit");
+  if (!el) return;
+  var by = custData(), tot = 0, n = 0;
+  Object.keys(by).forEach(function (k) { if (by[k].pending > 0) { tot += by[k].pending; n++; } });
+  el.innerHTML = tot > 0
+    ? "<span style='color:var(--bad);font-weight:700;font-size:1.35rem'>" + fmt(tot) + "</span> " +
+      "<span class='sub'>from " + n + " customer" + (n === 1 ? "" : "s") + " →</span>"
+    : "<span style='color:var(--good-text);font-weight:600'>✓ No pending credit</span>";
+}
+
+function goCredit() {
+  showTab("reports");
+  var sel = document.getElementById("c-select");
+  sel.value = "__all__";
+  renderCustomer();
+  setTimeout(function () { sel.closest(".card").scrollIntoView({ behavior: "smooth", block: "start" }); }, 60);
+}
+
 function renderDashboard() {
   var today = todayStr();
   var ym = today.slice(0, 7);
   var prevYm = ymOffset(-1);
+  renderCreditCard();
 
   var tSales = sum(db.sales.filter(function (s) { return s.date === today; }));
   var tExp = sum(db.expenses.filter(function (e) { return e.date === today; }));
@@ -1374,7 +1665,7 @@ function startSession(t, user) {
   renderAll();
   applyRole();
   updateStatus();
-  showTab(user.role === "entry" ? "sales" : "dashboard");
+  showTab(takeGo(user.role === "entry" ? "sales" : "dashboard"));
   toast("Welcome, " + user.name);
   syncNow(false);
 }
@@ -1619,6 +1910,125 @@ function markPaid(id) {
   enqueue("editSale", { id: id, payment: "Paid (cleared)" });
 }
 
+/* ---------- share reports on WhatsApp ---------- */
+
+function shareText(t) { window.open("https://wa.me/?text=" + encodeURIComponent(t), "_blank"); }
+
+function topLines(obj, n) {
+  return Object.keys(obj).map(function (k) { return [k, obj[k]]; })
+    .sort(function (a, b) { return b[1] - a[1]; }).slice(0, n)
+    .map(function (kv) { return "• " + kv[0] + " — " + fmt(kv[1]); }).join("\n");
+}
+
+function shareDaily() {
+  var day = document.getElementById("r-day").value;
+  if (!day) { toast("Select a date first"); return; }
+  var sales = db.sales.filter(function (s) { return s.date === day; });
+  var exps = db.expenses.filter(function (e) { return e.date === day; });
+  var sTot = sum(sales), eTot = sum(exps);
+  var t = "*MS Balaji Stone Crusher*\nDaily report — " + fmtDate(day) + "\n\n" +
+    "Sales: " + fmt(sTot) + " (" + sales.length + ")\nExpenses: " + fmt(eTot) + " (" + exps.length + ")\n*Net: " + fmt(sTot - eTot) + "*";
+  if (sales.length) t += "\n\n*Sales*\n" + sales.slice(0, 25).map(function (s) {
+    return "• " + s.material + (s.qty ? " " + s.qty + " " + s.unit : "") + (s.customer ? " — " + s.customer : "") + " — " + fmt(s.amount);
+  }).join("\n");
+  if (exps.length) t += "\n\n*Expenses*\n" + exps.slice(0, 25).map(function (e) {
+    return "• " + e.category + " — " + fmt(e.amount) + (e.paidBy ? " (" + e.paidBy + ")" : "");
+  }).join("\n");
+  shareText(t);
+}
+
+function shareMonthly() {
+  var ym = document.getElementById("r-month").value;
+  if (!ym) { toast("Select a month first"); return; }
+  var sales = db.sales.filter(function (s) { return s.date.slice(0, 7) === ym; });
+  var exps = db.expenses.filter(function (e) { return e.date.slice(0, 7) === ym; });
+  var sTot = sum(sales), eTot = sum(exps), profit = sTot - eTot;
+  var byMat = {}, byCat = {}, byPayer = {};
+  sales.forEach(function (s) { byMat[s.material] = (byMat[s.material] || 0) + s.amount; });
+  exps.forEach(function (e) { byCat[e.category] = (byCat[e.category] || 0) + e.amount; byPayer[e.paidBy] = (byPayer[e.paidBy] || 0) + e.amount; });
+  var t = "*MS Balaji Stone Crusher*\nMonthly report — " + monthName(ym) + "\n\n" +
+    "Sales: " + fmt(sTot) + "\nExpenses: " + fmt(eTot) + "\n*Profit: " + fmt(profit) + "*\n\n" +
+    "*Partner share (50:50)*\nMahesh K: " + fmt(profit / 2) + "\nSayed: " + fmt(profit / 2);
+  if (Object.keys(byPayer).length) t += "\n\n*Expenses paid by*\n" + topLines(byPayer, 5);
+  var mPaid = byPayer["Mahesh K"] || 0, sPaid = byPayer["Sayed"] || 0;
+  if (mPaid !== sPaid) {
+    var more = mPaid > sPaid ? "Mahesh K" : "Sayed", less = mPaid > sPaid ? "Sayed" : "Mahesh K";
+    t += "\n→ " + less + " pays " + fmt(Math.abs(mPaid - sPaid) / 2) + " to " + more + " to equalise";
+  }
+  if (Object.keys(byMat).length) t += "\n\n*Top sales by material*\n" + topLines(byMat, 5);
+  if (Object.keys(byCat).length) t += "\n\n*Top expenses*\n" + topLines(byCat, 5);
+  shareText(t);
+}
+
+function shareCustomer() {
+  var by = custData();
+  var sel = document.getElementById("c-select").value;
+  var t = "*MS Balaji Stone Crusher*\n";
+  if (sel === "__all__") {
+    var names = Object.keys(by).filter(function (n) { return by[n].pending > 0; })
+      .sort(function (a, b) { return by[b].pending - by[a].pending; });
+    if (!names.length) { toast("No pending credit to share ✓"); return; }
+    var tot = names.reduce(function (a, n) { return a + by[n].pending; }, 0);
+    t += "Credit pending — all customers\n\n" + names.slice(0, 30).map(function (n) { return "• " + n + " — " + fmt(by[n].pending); }).join("\n") +
+      "\n\n*Total pending: " + fmt(tot) + "*";
+  } else {
+    var c = by[sel];
+    if (!c) { toast("Select a customer first"); return; }
+    t += "Statement — " + sel + "\n\nTotal business: " + fmt(c.total) + "\nReceived: " + fmt(c.total - c.pending) + "\n*Credit pending: " + fmt(c.pending) + "*";
+    var recent = newestFirst(c.rows).slice(0, 10);
+    t += "\n\n*Latest entries*\n" + recent.map(function (s) {
+      return "• " + fmtDate(s.date) + " " + s.material + (s.qty ? " " + s.qty + " " + s.unit : "") + " — " + fmt(s.amount) +
+        (s.payment === "Credit (pending)" ? " (pending)" : "");
+    }).join("\n");
+  }
+  shareText(t);
+}
+
+/* ---------- convenience: shortcuts, install, auto-refresh ---------- */
+
+function takeGo(def) {           /* ?go=sales|expenses|reports from the home-screen shortcuts */
+  var g = pendingGo;
+  pendingGo = "";
+  if (g && ["sales", "expenses", "reports", "dashboard", "data"].indexOf(g) >= 0) {
+    try { history.replaceState(null, "", location.pathname); } catch (e) {}
+    if (me && me.role === "entry" && (g === "reports" || g === "dashboard")) return def;
+    return g;
+  }
+  return def;
+}
+
+var installEvt = null;
+window.addEventListener("beforeinstallprompt", function (e) {
+  e.preventDefault();
+  installEvt = e;
+  document.getElementById("install-card").style.display = "block";
+});
+
+function installApp() {
+  if (!installEvt) return;
+  installEvt.prompt();
+  installEvt.userChoice.then(function () {
+    installEvt = null;
+    document.getElementById("install-card").style.display = "none";
+  });
+}
+
+function setupInstall() {
+  var standalone = (window.matchMedia && window.matchMedia("(display-mode: standalone)").matches) || navigator.standalone;
+  if (standalone) return;
+  if (/iphone|ipad|ipod/i.test(navigator.userAgent)) {   /* iPhone has no install button — show the steps */
+    document.getElementById("install-card").style.display = "block";
+    document.getElementById("install-text").textContent = "In Safari tap the Share button, then “Add to Home Screen”. The app then opens like a normal app.";
+    document.getElementById("install-btn").style.display = "none";
+  }
+}
+
+/* refresh when the app comes back to the front, or the internet returns */
+document.addEventListener("visibilitychange", function () {
+  if (!document.hidden && connected() && !syncing && Date.now() - lastSyncAt > 20000) syncNow(false);
+});
+window.addEventListener("online", function () { if (connected()) syncNow(false); });
+
 /* ---------- roles ---------- */
 
 function applyRole() {
@@ -1720,10 +2130,13 @@ document.getElementById("e-date").value = todayStr();
 document.getElementById("r-day").value = todayStr();
 document.getElementById("r-month").value = todayStr().slice(0, 7);
 if (sheetMirrorUrl) document.getElementById("sheet-url").value = sheetMirrorUrl;
+loadPrefs();
 renderAll();
 applyRole();
 updateStatus();
 if (connected()) {
+  var go = takeGo("");
+  if (go) showTab(go);
   syncNow(false);
 } else {
   checkSetup();
@@ -1733,6 +2146,18 @@ if (connected()) {
     if (e.key === "Enter") doAuth(document.getElementById("auth-btn"));
   });
 });
+/* Enter key saves the entry form */
+[["s-qty", "s-rate", "s-amount", "s-customer", "s-notes"], ["e-amount", "e-notes"]].forEach(function (ids, i) {
+  ids.forEach(function (id) {
+    document.getElementById(id).addEventListener("keydown", function (e) {
+      if (e.key === "Enter") { e.preventDefault(); if (i === 0) addSale(); else addExpense(); }
+    });
+  });
+});
+setupInstall();
+if ("serviceWorker" in navigator && /^https?:$/.test(location.protocol)) {
+  navigator.serviceWorker.register("/sw.js").catch(function () {});
+}
 /* keep multiple devices fresh and retry pending uploads */
 setInterval(function () { if (connected() && !syncing) syncNow(false); }, 120000);
 var resizeT;

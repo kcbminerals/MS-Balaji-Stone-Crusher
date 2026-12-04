@@ -80,6 +80,15 @@ function ok(name, cond, extra) { assert.ok(cond, name + (extra ? ' :: ' + JSON.s
   ok('manager marks credit as paid', (await call('PATCH', '/api/sales', mgr, { id: 'sale-0001', payment: 'Paid (cleared)' })).ok);
   r = await call('GET', '/api/data', mgr);
   ok('payment updated in Postgres', r.sales.find((s) => s.id === 'sale-0001').payment === 'Paid (cleared)');
+  ok('manager edits a sale (full update)', (await call('PATCH', '/api/sales', mgr, sale('sale-0001', { qty: 25, amount: 13750, customer: 'Ravi Transport Ltd', payment: 'Paid (cleared)' }))).ok);
+  r = await call('GET', '/api/data', mgr);
+  ok('edited sale stored in Postgres', r.sales.find((x) => x.id === 'sale-0001').amount === 13750 && r.sales.find((x) => x.id === 'sale-0001').customer === 'Ravi Transport Ltd');
+  ok('manager edits an expense', (await call('PATCH', '/api/expenses', mgr, { ...exp('exp-0001'), amount: 5500, paidBy: 'Sayed' })).ok);
+  r = await call('GET', '/api/data', mgr);
+  ok('edited expense stored', r.expenses.find((x) => x.id === 'exp-0001').amount === 5500 && r.expenses.find((x) => x.id === 'exp-0001').paidBy === 'Sayed');
+  ok('editing a missing entry → 404', (await call('PATCH', '/api/sales', mgr, sale('sale-nope1'))).status === 404);
+  ok('entry user cannot edit a sale', (await call('PATCH', '/api/sales', clerk, sale('sale-0001'))).status === 403);
+  ok('partner cannot edit an expense', (await call('PATCH', '/api/expenses', partner, exp('exp-0001'))).status === 403);
   ok('manager deletes expense', (await call('DELETE', '/api/expenses?id=exp-0002', mgr)).ok);
 
   console.log('Backups & restore');

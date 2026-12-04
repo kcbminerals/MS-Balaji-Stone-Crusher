@@ -1,0 +1,21 @@
+{
+  "name": "MS Balaji Stone Crusher",
+  "short_name": "MS Balaji",
+  "description": "Sales, expenses and reports for MS Balaji Stone Crusher",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#f9f9f7",
+  "theme_color": "#2a78d6",
+  "icons": [
+    { "src": "/icon-192.png", "sizes": "192x192", "type": "image/png" },
+    { "src": "/icon-512.png", "sizes": "512x512", "type": "image/png" },
+    { "src": "/icon-maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ],
+  "shortcuts": [
+    { "name": "Add sale", "short_name": "Sale", "url": "/?go=sales", "icons": [{ "src": "/icon-192.png", "sizes": "192x192" }] },
+    { "name": "Add expense", "short_name": "Expense", "url": "/?go=expenses", "icons": [{ "src": "/icon-192.png", "sizes": "192x192" }] },
+    { "name": "Reports", "short_name": "Reports", "url": "/?go=reports", "icons": [{ "src": "/icon-192.png", "sizes": "192x192" }] }
+  ]
+}
